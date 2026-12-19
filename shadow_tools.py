@@ -85,6 +85,7 @@ def menu():
         ("/Videos", "Registrierte Videos anzeigen"),
         ("/Video [nummer]", "Video auswählen und abspielen"),
         ("/Video-Add <datei>", "Neues Video hinzufügen"),
+        ("/Video-Del <nummer>", "Video löschen"),
         ("/color", "ANSI-Farben anzeigen"),
         ("/stopwatch", "Stoppuhr"),
         ("/timer <sekunden>", "Countdown"),
@@ -870,6 +871,55 @@ def video_command(argument=""):
         return
 
     play_video_entry(entry)
+
+
+def video_delete_command(argument):
+    try:
+        number = int(argument.strip())
+    except ValueError:
+        print(color("Verwendung: /Video-Del <nummer>", "93"))
+        return
+
+    videos = load_video_registry()
+    entry = next(
+        (item for item in videos if int(item["id"]) == number),
+        None
+    )
+
+    if entry is None:
+        print(color("Diese Video-Nummer gibt es nicht.", "91"))
+        return
+
+    print(f"Video: {entry['name']} (Nummer {number})")
+    if input("Wirklich löschen? [j/N]: ").strip().lower() not in ("j", "ja"):
+        print("Löschen abgebrochen.")
+        return
+
+    path = get_video_path(entry)
+    videos.remove(entry)
+
+    try:
+        save_video_registry(videos)
+    except OSError as exc:
+        print(color(f"Registry konnte nicht aktualisiert werden: {exc}", "91"))
+        return
+
+    try:
+        if os.path.isfile(path):
+            os.remove(path)
+    except OSError as exc:
+        print(color(f"Videokopie konnte nicht gelöscht werden: {exc}", "91"))
+
+    for filename in os.listdir(VIDEO_CACHE_DIR):
+        if filename.startswith(f"video_{number}_") and (
+            filename.endswith(".gz") or filename.endswith(".gz.tmp")
+        ):
+            try:
+                os.remove(os.path.join(VIDEO_CACHE_DIR, filename))
+            except OSError as exc:
+                print(color(f"Cache konnte nicht gelöscht werden: {exc}", "91"))
+
+    print(color(f"Video {number} – {entry['name']} gelöscht.", "92"))
 
 
 def video_add_command(argument):
@@ -1681,6 +1731,8 @@ def execute(line):
         video_command(arg)
     elif command == "video-add":
         video_add_command(arg)
+    elif command == "video-del":
+        video_delete_command(arg)
     elif command == "color":
         color_tool()
     elif command == "stopwatch":
