@@ -364,43 +364,55 @@ def fake_windows_crash():
 
 
 def among_us_sprite(step):
-    body = [
-        "           OOOOOOOOO           ",
-        "         OORRRRRRRRRROO         ",
-        "        OORRRRRRRRRRRRRO        ",
-        "       OORRRRRRRRRRRRRRRRO       ",
-        "      OORRRRRRRRRRRRRRRRRRO      ",
-        "     OORRRRRRRRRRRRRRRRRRRRO     ",
-        "    OORRRRRRRRRRRRRRRRRRRRRRO    ",
-        "   OORRRRRRRRRRRRRRRRRRRRRRRRO   ",
-        "  DDOORRRRRRRRRRRRRRRRRRRRRRRRO   ",
-        "  DDOORRRRRRRRRCCCLLLRRRRRRRRRRO   ",
-        "  DDOORRRRRRRRCCWWLLLRRRRRRRRRRO   ",
-        "  DDOORRRRRRRRCCCLLLRRRRRRRRRRRO   ",
-        "   OORRRRRRRRRRRRRRRRRRRRRRRRRO    ",
-        "    OORRRRRRRRRRRRRRRRRRRRRRRO     ",
-        "      OOOOOOOOOOOOOOOOOOOOO         ",
-    ]
+    width, height = 24, 25
+    grid = [[" " for _ in range(width)] for _ in range(height)]
 
-    legs = [
-        [
-            "       OOOOOO       OOOOOO       ",
-            "       ORRRRO       ORRRRO       ",
-            "       OOOOOO       OOOOOO       ",
-        ],
-        [
-            "          OOOOOO OOOOOO           ",
-            "          ORRRRO ORRRRO           ",
-            "          OOOOOO OOOOOO           ",
-        ],
-    ][step % 2]
+    def rounded_rect(x1, y1, x2, y2, radius, fill):
+        def paint(xa, ya, xb, yb, rad, pixel):
+            rad = max(1, rad)
+            for py in range(ya, yb + 1):
+                for px in range(xa, xb + 1):
+                    cx = min(max(px, xa + rad), xb - rad)
+                    cy = min(max(py, ya + rad), yb - rad)
+                    if (px - cx) ** 2 + (py - cy) ** 2 <= rad ** 2:
+                        grid[py][px] = pixel
 
-    return [line.ljust(max(map(len, body + legs))) for line in body + legs]
+        paint(x1, y1, x2, y2, radius, "O")
+        if x2 - x1 > 2 and y2 - y1 > 2:
+            paint(x1 + 1, y1 + 1, x2 - 1, y2 - 1,
+                  max(1, radius - 1), fill)
+
+    # Rucksack
+    rounded_rect(2, 8, 9, 16, 2, "D")
+
+    # Getrennte Stiefel mit kleiner Gehbewegung
+    stride = step % 2
+    rounded_rect(8 + stride, 16, 13 + stride, 24, 2, "R")
+    rounded_rect(15 - stride, 16, 20 - stride, 24, 2, "R")
+
+    # Hoher, zusammenhängender Raumanzug
+    rounded_rect(7, 1, 20, 19, 6, "R")
+
+    # Schatten an der rechten Seite
+    for y in range(11, 18):
+        for x in (18, 19):
+            if grid[y][x] == "R":
+                grid[y][x] = "D"
+
+    # Breites Visier mit Glanzreflex
+    rounded_rect(11, 5, 21, 10, 3, "C")
+    for y, x1, x2 in ((6, 13, 17), (7, 13, 16), (8, 14, 16)):
+        for x in range(x1, x2 + 1):
+            grid[y][x] = "L"
+    grid[6][14] = "W"
+    grid[7][13] = "W"
+
+    return ["".join(row) for row in grid]
 
 
 def among_us():
     width, height = shutil.get_terminal_size((80, 24))
-    canvas_w = max(12, width - 1)
+    canvas_w = max(12, (width - 1) // 2)
     canvas_h = max(8, height - 3)
 
     palette = {
@@ -413,7 +425,7 @@ def among_us():
     }
     reset = "\033[0m"
     tick = 0
-    sprite_w = max(map(len, among_us_sprite(0)))
+    sprite_w = len(among_us_sprite(0)[0])
     x = -sprite_w
 
     print(color("AMONG US // PIXEL CREWMATE // STRG+C beendet", "96"))
@@ -436,9 +448,9 @@ def among_us():
                 output = []
                 for pixel in row:
                     if pixel in palette:
-                        output.append(palette[pixel] + " " + reset)
+                        output.append(palette[pixel] + "  " + reset)
                     else:
-                        output.append(" ")
+                        output.append("  ")
                 print("".join(output))
 
             x += 1
@@ -449,7 +461,6 @@ def among_us():
 
     except KeyboardInterrupt:
         print(color("\nCrewmate-Animation beendet.", "90"))
-
 
 def nyan_cat():
     # Pop-Tart-Katze mit Regenbogenspur und animierten Beinen.
