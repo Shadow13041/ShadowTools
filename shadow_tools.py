@@ -2,6 +2,7 @@
 # Shadow Tools — all-in-one Termux utility suite
 # Python 3.9+; QR codes optionally require: pip install "qrcode[pil]"
 
+import ast
 import math
 import os
 import platform
@@ -14,6 +15,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import urllib.request
 from datetime import datetime
 
 APP_NAME = "SHADOW TOOLS"
