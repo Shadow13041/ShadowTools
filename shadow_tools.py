@@ -10,6 +10,7 @@ import os
 import platform
 import random
 import secrets
+import shlex
 import shutil
 import socket
 import string
@@ -81,6 +82,9 @@ def menu():
         ("/base64 <text>", "Base64 kodieren/dekodieren"),
         ("/timestamp [wert]", "Zeitstempel umrechnen"),
         ("/ascii <text>", "ASCII-Art"),
+        ("/Videos", "Registrierte Videos anzeigen"),
+        ("/Video [nummer]", "Video auswählen und abspielen"),
+        ("/Video-Add <datei>", "Neues Video hinzufügen"),
         ("/color", "ANSI-Farben anzeigen"),
         ("/stopwatch", "Stoppuhr"),
         ("/timer <sekunden>", "Countdown"),
@@ -644,6 +648,188 @@ def stop_maxwell_sound(process):
 
 
 
+
+
+# SHADOW_VIDEO_LIBRARY
+VIDEO_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "videos")
+VIDEO_MEDIA_DIR = os.path.join(VIDEO_ROOT, "media")
+VIDEO_CACHE_DIR = os.path.join(VIDEO_ROOT, "cache")
+VIDEO_REGISTRY = os.path.join(VIDEO_ROOT, "videos.json")
+
+
+def load_video_registry():
+    os.makedirs(VIDEO_MEDIA_DIR, exist_ok=True)
+    os.makedirs(VIDEO_CACHE_DIR, exist_ok=True)
+
+    try:
+        with open(VIDEO_REGISTRY, "r", encoding="utf-8") as file:
+            data = json.load(file)
+        if isinstance(data, dict) and isinstance(data.get("videos"), list):
+            return data["videos"]
+    except (OSError, ValueError):
+        pass
+
+    return []
+
+
+def save_video_registry(videos):
+    temp = VIDEO_REGISTRY + ".tmp"
+    with open(temp, "w", encoding="utf-8") as file:
+        json.dump({"videos": videos}, file, ensure_ascii=False, indent=2)
+    os.replace(temp, VIDEO_REGISTRY)
+
+
+def next_video_id(videos):
+    used = {
+        int(item["id"])
+        for item in videos
+        if str(item.get("id", "")).isdigit()
+    }
+    number = 1
+    while number in used:
+        number += 1
+    return number
+
+
+def add_video_file(source, display_name=None):
+    source = os.path.abspath(os.path.expanduser(source))
+
+    if not os.path.isfile(source):
+        fallback = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            os.path.expanduser(source)
+        )
+        if os.path.isfile(fallback):
+            source = os.path.abspath(fallback)
+        else:
+            print(color(f"Videodatei nicht gefunden: {source}", "91"))
+            return None
+
+    videos = load_video_registry()
+    number = next_video_id(videos)
+    original_name = os.path.basename(source)
+    target_name = f"{number}_{original_name}"
+    target = os.path.join(VIDEO_MEDIA_DIR, target_name)
+
+    try:
+        shutil.copy2(source, target)
+    except OSError as exc:
+        print(color(f"Video konnte nicht kopiert werden: {exc}", "91"))
+        return None
+
+    name = display_name or os.path.splitext(original_name)[0]
+    entry = {
+        "id": number,
+        "name": name,
+        "file": os.path.relpath(target, VIDEO_ROOT)
+    }
+    videos.append(entry)
+
+    try:
+        save_video_registry(videos)
+    except OSError as exc:
+        try:
+            os.remove(target)
+        except OSError:
+            pass
+        print(color(f"Video konnte nicht registriert werden: {exc}", "91"))
+        return None
+
+    print(color(f"Video hinzugefügt: Nummer {number} – {name}", "92"))
+    print(f"Kopie: {target}")
+    return entry
+
+
+def ensure_video_library():
+    videos = load_video_registry()
+    rickroll = next(
+        (item for item in videos if item.get("name") == "Rick Roll"),
+        None
+    )
+
+    source = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "rickroll.mp4"
+    )
+
+    if rickroll is None and os.path.isfile(source):
+        add_video_file(source, "Rick Roll")
+
+
+def get_video_path(entry):
+    return os.path.abspath(os.path.join(VIDEO_ROOT, entry["file"]))
+
+
+def show_videos():
+    videos = sorted(load_video_registry(), key=lambda item: int(item["id"]))
+
+    print(color("\nSHADOW VIDEO LIBRARY", "96"))
+    if not videos:
+        print("Noch keine Videos vorhanden.")
+    else:
+        for item in videos:
+            path = get_video_path(item)
+            status = "" if os.path.isfile(path) else " [DATEI FEHLT]"
+            print(
+                f"  {color(str(item['id']), '92'):>8}  "
+                f"{item['name']}{status}"
+            )
+
+    print("\nNeues Video: /Video-Add \"dateiname.mp4\"")
+    print("Abspielen: /Video oder /Video <nummer>")
+
+
+def play_video_entry(entry):
+    path = get_video_path(entry)
+    if not os.path.isfile(path):
+        print(color(f"Videodatei fehlt: {path}", "91"))
+        return
+
+    video_ascii_play(path, entry["name"], int(entry["id"]))
+
+
+def video_command(argument=""):
+    videos = sorted(load_video_registry(), key=lambda item: int(item["id"]))
+    if not videos:
+        print("Keine Videos registriert. Nutze /Video-Add \"dateiname.mp4\".")
+        return
+
+    if argument.strip():
+        try:
+            number = int(argument.strip())
+        except ValueError:
+            print(color("Bitte eine gültige Video-Nummer angeben.", "91"))
+            return
+    else:
+        show_videos()
+        try:
+            number = int(input("\nVideo-Nummer auswählen: ").strip())
+        except (ValueError, EOFError):
+            print(color("Ungültige Auswahl.", "91"))
+            return
+
+    entry = next((item for item in videos if int(item["id"]) == number), None)
+    if entry is None:
+        print(color("Diese Video-Nummer gibt es nicht.", "91"))
+        return
+
+    play_video_entry(entry)
+
+
+def video_add_command(argument):
+    try:
+        args = shlex.split(argument)
+    except ValueError:
+        print(color("Ungültige Anführungszeichen im Dateipfad.", "91"))
+        return
+
+    if len(args) != 1:
+        print(color('Verwendung: /Video-Add "dateiname.mp4"', "93"))
+        return
+
+    add_video_file(args[0])
+
+
 def _rickroll_ascii_frame(raw, width, height, chars):
     lookup = bytes(ord(chars[i * (len(chars) - 1) // 255]) for i in range(256))
     pixels = raw.translate(lookup)
@@ -653,15 +839,15 @@ def _rickroll_ascii_frame(raw, width, height, chars):
     )
 
 
-def rickroll_cached_3d():
-    video = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rickroll.mp4")
+def video_ascii_play(video, title, video_id):
+    video = os.path.abspath(video)
     ffmpeg = shutil.which("ffmpeg")
     mpv = shutil.which("mpv")
     fps = 120
     chars = " .:-=+*#%@"
 
     if not os.path.isfile(video):
-        print(color("rickroll.mp4 fehlt neben shadow_tools.py.", "91"))
+        print(color(f"Videodatei fehlt: {video}", "91"))
         return
     if not ffmpeg or not mpv:
         print(color("Bitte ffmpeg und mpv installieren: pkg install ffmpeg mpv", "91"))
@@ -676,6 +862,7 @@ def rickroll_cached_3d():
     stat = os.stat(video)
     metadata = {
         "version": 1,
+        "video_path": os.path.realpath(video),
         "video_size": stat.st_size,
         "video_mtime_ns": stat.st_mtime_ns,
         "width": width,
@@ -683,9 +870,10 @@ def rickroll_cached_3d():
         "fps": fps,
     }
 
+    os.makedirs(VIDEO_CACHE_DIR, exist_ok=True)
     cache = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)),
-        f"rickroll_ascii_{width}x{height}_{fps}.gz"
+        VIDEO_CACHE_DIR,
+        f"video_{video_id}_{width}x{height}_{fps}.gz"
     )
     temp_cache = cache + ".tmp"
 
@@ -769,7 +957,7 @@ def rickroll_cached_3d():
         cache_file = gzip.open(cache, "rb")
         cache_file.readline()
 
-        print(color("RICK ROLL // ASCII CACHE // 120 FPS // STRG+C beendet", "96"))
+        print(color(f"{title} // ASCII CACHE // 120 FPS // STRG+C beendet", "96"))
         sys.stdout.write("\033[2J\033[H")
         sys.stdout.flush()
 
@@ -856,7 +1044,7 @@ def rickroll_cached_3d():
         while True:
             sys.stdout.write(
                 "\033[H" +
-                color("SHADOW 3D // NEVER GONNA GIVE YOU UP", "96") +
+                color(f"SHADOW VIDEO // {title}", "96") +
                 "\n" + frame.decode("ascii") + "\n"
             )
             sys.stdout.flush()
@@ -877,9 +1065,9 @@ def rickroll_cached_3d():
                 raise RuntimeError("ASCII-Cache ist beschädigt.")
 
     except KeyboardInterrupt:
-        print(color("\nRick Roll beendet.", "90"))
+        print(color(f"\n{title} beendet.", "90"))
     except (OSError, RuntimeError, ValueError) as exc:
-        print(color(f"Rick Roll-Fehler: {exc}", "91"))
+        print(color(f"Video-Fehler: {exc}", "91"))
     finally:
         if ipc:
             ipc.close()
@@ -893,6 +1081,19 @@ def rickroll_cached_3d():
                 audio.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 audio.kill()
+
+
+def rickroll_cached_3d():
+    ensure_video_library()
+    videos = load_video_registry()
+    entry = next(
+        (item for item in videos if item.get("name") == "Rick Roll"),
+        None
+    )
+    if entry is None:
+        print(color("Rick Roll ist nicht in der Videobibliothek registriert.", "91"))
+        return
+    play_video_entry(entry)
 
 def qr_tool():
     print(color("\nSHADOW QR GENERATOR", "96"))
@@ -1418,6 +1619,12 @@ def execute(line):
         timestamp_tool(arg)
     elif command == "ascii":
         ascii_tool(arg or input("Text: "))
+    elif command == "videos":
+        show_videos()
+    elif command == "video":
+        video_command(arg)
+    elif command == "video-add":
+        video_add_command(arg)
     elif command == "color":
         color_tool()
     elif command == "stopwatch":
@@ -1436,16 +1643,7 @@ def execute(line):
 def main():
     global RUNNING
 
-    # ASCII-Rick-Roll-Cache bei jedem Programmstart löschen.
-    cache_dir = os.path.dirname(os.path.abspath(__file__))
-    for filename in os.listdir(cache_dir):
-        if filename.startswith("rickroll_ascii_") and (
-            filename.endswith(".gz") or filename.endswith(".gz.tmp")
-        ):
-            try:
-                os.remove(os.path.join(cache_dir, filename))
-            except OSError:
-                pass
+    ensure_video_library()
 
     clear()
     banner()
