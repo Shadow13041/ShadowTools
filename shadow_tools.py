@@ -3,6 +3,8 @@
 # Python 3.9+; QR codes optionally require: pip install "qrcode[pil]"
 
 import ast
+import gzip
+import json
 import math
 import os
 import platform
@@ -553,6 +555,7 @@ def donut():
         ("8", "Fake Windows-Absturz", "fakewindows"),
         ("9", "Among Us // Crewmate", "amongus"),
         ("10", "Nyan Cat // Regenbogen", "nyan"),
+        ("11", "Rick Roll // ASCII-Cache mit Sound", "rickroll_cached"),
     ]
     print(color("\\nSHADOW 3D SHOWCASE", "96"))
     for number, name, _ in objects:
@@ -570,6 +573,9 @@ def donut():
     kind = selected[2]
     if kind == "rickroll":
         rickroll_3d()
+        return
+    if kind == "rickroll_cached":
+        rickroll_cached_3d()
         return
     classic_effects = {
         "dvd": dvd_bounce,
@@ -640,6 +646,182 @@ def stop_maxwell_sound(process):
         pass
 
 
+
+
+def _rickroll_ascii_frame(raw, width, height, chars):
+    lookup = bytes(chars[i * (len(chars) - 1) // 255] for i in range(256))
+    pixels = raw.translate(lookup)
+    return b"\n".join(
+        pixels[y * width:(y + 1) * width]
+        for y in range(height)
+    )
+
+
+def rickroll_cached_3d():
+    video = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rickroll.mp4")
+    ffmpeg = shutil.which("ffmpeg")
+    mpv = shutil.which("mpv")
+    fps = 40
+    chars = " .:-=+*#%@"
+
+    if not os.path.isfile(video):
+        print(color("rickroll.mp4 fehlt neben shadow_tools.py.", "91"))
+        return
+    if not ffmpeg or not mpv:
+        print(color("Bitte ffmpeg und mpv installieren: pkg install ffmpeg mpv", "91"))
+        return
+
+    terminal = shutil.get_terminal_size((80, 24))
+    width = max(40, terminal.columns - 1)
+    height = max(8, terminal.lines - 2)
+    raw_size = width * height
+    frame_size = raw_size + height - 1
+
+    stat = os.stat(video)
+    metadata = {
+        "version": 1,
+        "video_size": stat.st_size,
+        "video_mtime_ns": stat.st_mtime_ns,
+        "width": width,
+        "height": height,
+        "fps": fps,
+    }
+
+    cache = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        f"rickroll_ascii_{width}x{height}_{fps}.gz"
+    )
+    temp_cache = cache + ".tmp"
+
+    def read_exact(stream, amount):
+        data = bytearray()
+        while len(data) < amount:
+            chunk = stream.read(amount - len(data))
+            if not chunk:
+                break
+            data.extend(chunk)
+        return bytes(data)
+
+    def valid_cache():
+        try:
+            with gzip.open(cache, "rb") as file:
+                saved = json.loads(file.readline().decode("utf-8"))
+                return saved == metadata and len(file.read(frame_size)) == frame_size
+        except (OSError, ValueError, EOFError, json.JSONDecodeError):
+            return False
+
+    if not valid_cache():
+        print(color("\nASCII-Video wird einmalig vorbereitet ...", "96"))
+        decoder = None
+        frame_count = 0
+
+        try:
+            decoder = subprocess.Popen(
+                [
+                    ffmpeg, "-hide_banner", "-loglevel", "error",
+                    "-i", video, "-an", "-vf",
+                    f"fps={fps},crop=iw/1.3:ih/1.3:(iw-iw/1.3)/2:(ih-ih/1.3)/2,scale={width}:{height},format=gray",
+                    "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL
+            )
+
+            with gzip.open(temp_cache, "wb", compresslevel=1) as output:
+                output.write((json.dumps(metadata) + "\n").encode("utf-8"))
+
+                while True:
+                    raw = read_exact(decoder.stdout, raw_size)
+                    if not raw:
+                        break
+                    if len(raw) != raw_size:
+                        raise RuntimeError("Unvollständiger Videoframe.")
+                    output.write(_rickroll_ascii_frame(raw, width, height, chars))
+                    frame_count += 1
+
+            decoder.stdout.close()
+            result = decoder.wait()
+            decoder = None
+
+            if result != 0 or frame_count == 0:
+                raise RuntimeError("FFmpeg konnte das Video nicht vollständig umwandeln.")
+
+            os.replace(temp_cache, cache)
+            print(color(
+                f"ASCII-Cache erstellt: {frame_count} Frames",
+                "92"
+            ))
+
+        except (OSError, RuntimeError, KeyboardInterrupt) as exc:
+            if decoder:
+                decoder.terminate()
+                decoder.wait()
+            if os.path.exists(temp_cache):
+                os.remove(temp_cache)
+            if isinstance(exc, KeyboardInterrupt):
+                print("\nVorbereitung abgebrochen.")
+            else:
+                print(color(f"Vorbereitung fehlgeschlagen: {exc}", "91"))
+            return
+
+    audio = None
+    cache_file = None
+
+    try:
+        cache_file = gzip.open(cache, "rb")
+        cache_file.readline()
+
+        audio = subprocess.Popen(
+            [mpv, "--no-video", "--really-quiet",
+             "--loop-file=inf", video],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
+
+        print(color("RICK ROLL // ASCII CACHE // 40 FPS // STRG+C beendet", "96"))
+        sys.stdout.write("\033[2J\033[H")
+        sys.stdout.flush()
+
+        interval = 1.0 / fps
+        deadline = time.perf_counter()
+
+        while True:
+            frame = read_exact(cache_file, frame_size)
+
+            if not frame:
+                cache_file.close()
+                cache_file = gzip.open(cache, "rb")
+                cache_file.readline()
+                frame = read_exact(cache_file, frame_size)
+
+            if len(frame) != frame_size:
+                raise RuntimeError("ASCII-Cache ist beschädigt.")
+
+            sys.stdout.write(
+                "\033[H" +
+                color("SHADOW 3D // NEVER GONNA GIVE YOU UP", "96") +
+                "\n" + frame.decode("ascii") + "\n"
+            )
+            sys.stdout.flush()
+
+            deadline += interval
+            delay = deadline - time.perf_counter()
+            if delay > 0:
+                time.sleep(delay)
+
+    except KeyboardInterrupt:
+        print(color("\nRick Roll beendet.", "90"))
+    except (OSError, RuntimeError) as exc:
+        print(color(f"Rick Roll-Fehler: {exc}", "91"))
+    finally:
+        if cache_file:
+            cache_file.close()
+        if audio:
+            audio.terminate()
+            try:
+                audio.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                audio.kill()
 
 def rickroll_3d():
     video = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rickroll.mp4")
