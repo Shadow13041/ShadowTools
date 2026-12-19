@@ -274,6 +274,144 @@ def render_object(kind, angle):
     return "\n".join("".join(row) for row in buf)
 
 
+
+# SHADOW_3D_CLASSICS
+
+def dvd_bounce():
+    width, height = shutil.get_terminal_size((80, 24))
+    width, height = max(30, width - 2), max(10, height - 4)
+    logo = ["  DVD VIDEO  ", " DIGITAL DISC "]
+    x, y, dx, dy, tick = 2, 2, 1, 1, 0
+    colors = ["91", "93", "92", "96", "94", "95"]
+    print(color("DVD SCREENSAVER // STRG+C beendet", "96"))
+    try:
+        while True:
+            screen = [[" " for _ in range(width)] for _ in range(height)]
+            for j, line in enumerate(logo):
+                for i, ch in enumerate(line):
+                    if 0 <= y + j < height and 0 <= x + i < width:
+                        screen[y + j][x + i] = ch
+            print("\033[H\033[2J", end="")
+            print(color("SHADOW 3D // DVD", "96"))
+            print(color("\n".join("".join(row) for row in screen), colors[tick % len(colors)]), flush=True)
+            max_x = max(0, width - max(map(len, logo)))
+            max_y = max(0, height - len(logo))
+            nx, ny = x + dx, y + dy
+            if nx <= 0 or nx >= max_x:
+                dx *= -1
+                tick += 1
+            if ny <= 0 or ny >= max_y:
+                dy *= -1
+                tick += 1
+            x, y = max(0, min(max_x, x + dx)), max(0, min(max_y, y + dy))
+            time.sleep(0.045)
+    except KeyboardInterrupt:
+        print(color("\nDVD-Animation beendet.", "90"))
+
+
+def fake_windows_crash():
+    print("\033[H\033[2J", end="")
+    blue = "\033[44;97m"
+    reset = "\033[0m"
+    print(blue)
+    print("\n\n")
+    print("  SHADOW SIMULATION // FAKE WINDOWS ERROR")
+    print()
+    print("  Auf dem Bildschirm ist ein simulierter")
+    print("  Windows-Fehler aufgetreten.")
+    print()
+    print("  Keine echte Systemdatei wurde verändert.")
+    print()
+    print("  Fehlercode: SHADOW_0x000000DE")
+    print()
+    print("  Diagnose wird vorbereitet ...")
+    try:
+        for pct in range(0, 101, 2):
+            print(f"\r  Demo-Fortschritt: {pct:3d}%", end="", flush=True)
+            time.sleep(0.08)
+        print("\n\n  Simulation abgeschlossen.")
+        time.sleep(1.5)
+        print("\n  SYSTEM NEUSTART ...")
+        for dots in range(1, 5):
+            print("\r  Starte Demo neu" + "." * dots, end="", flush=True)
+            time.sleep(0.6)
+        print(reset)
+        print(color("\nFake-Absturz beendet. Dein Android-System lief die ganze Zeit normal.", "92"))
+    except KeyboardInterrupt:
+        print(reset + color("\nSimulation abgebrochen.", "90"))
+
+
+def among_us():
+    frames = [
+        ["   ______", "  /      \\", " |  O     |", " |        |", "  \\______/"],
+        ["   ______", "  /      \\", " |     O  |", " |        |", "  \\______/"],
+    ]
+    width, height = shutil.get_terminal_size((80, 24))
+    width, height = max(30, width - 2), max(10, height - 4)
+    x, direction, tick = 0, 1, 0
+    print(color("AMONG US // STRG+C beendet", "96"))
+    try:
+        while True:
+            frame = frames[tick % 2]
+            screen = [[" " for _ in range(width)] for _ in range(height)]
+            top = max(1, height // 2 - 3)
+            for j, line in enumerate(frame):
+                for i, ch in enumerate(line):
+                    if 0 <= x + i < width and top + j < height:
+                        screen[top + j][x + i] = ch
+            print("\033[H\033[2J", end="")
+            print(color("SHADOW 3D // AMONG US", "96"))
+            print(color("\n".join("".join(row) for row in screen), "91"), flush=True)
+            x += direction
+            if x <= 0 or x >= width - 11:
+                direction *= -1
+            tick += 1
+            time.sleep(0.12)
+    except KeyboardInterrupt:
+        print(color("\nCrewmate verschwunden.", "90"))
+
+
+def nyan_cat():
+    frames = [
+        [" /\\_/\\\\ ", "( o.o )", " > ^ < "],
+        [" /\\_/\\\\ ", "( -.- )", " > ^ < "],
+    ]
+    width, height = shutil.get_terminal_size((80, 24))
+    width, height = max(30, width - 2), max(10, height - 4)
+    x, tick = 0, 0
+    rainbow = ["91", "93", "92", "96", "94", "95"]
+    print(color("NYAN CAT // STRG+C beendet", "96"))
+    try:
+        while True:
+            frame = frames[tick % 2]
+            screen = [[" " for _ in range(width)] for _ in range(height)]
+            y = max(1, height // 2 - 2)
+            trail = max(0, x - 24)
+            for j in range(6):
+                row = y + j // 2
+                if row < height:
+                    for k in range(trail, x):
+                        if k < width:
+                            screen[row][k] = "~"
+            for j, line in enumerate(frame):
+                for i, ch in enumerate(line):
+                    if 0 <= x + i < width and y + j < height:
+                        screen[y + j][x + i] = ch
+            print("\033[H\033[2J", end="")
+            print(color("SHADOW 3D // NYAN CAT", "96"))
+            for j, row in enumerate(screen):
+                code = rainbow[(j + tick // 2) % len(rainbow)]
+                print(color("".join(row), code))
+            print(flush=True)
+            x += 2
+            if x > width:
+                x = -10
+            tick += 1
+            time.sleep(0.12)
+    except KeyboardInterrupt:
+        print(color("\nNyan Cat beendet.", "90"))
+
+
 def donut():
     objects = [
         ("1", "Donut / Torus", "donut"),
@@ -282,6 +420,10 @@ def donut():
         ("4", "Wellenfläche / Wave", "wave"),
         ("5", "Maxwell the Cat // Endlossound", "maxwell"),
         ("6", "Rick Roll // ASCII-Video mit Sound", "rickroll"),
+        ("7", "DVD-Logo // Screensaver", "dvd"),
+        ("8", "Fake Windows-Absturz", "fakewindows"),
+        ("9", "Among Us // Crewmate", "amongus"),
+        ("10", "Nyan Cat // Regenbogen", "nyan"),
     ]
     print(color("\\nSHADOW 3D SHOWCASE", "96"))
     for number, name, _ in objects:
@@ -299,6 +441,15 @@ def donut():
     kind = selected[2]
     if kind == "rickroll":
         rickroll_3d()
+        return
+    classic_effects = {
+        "dvd": dvd_bounce,
+        "fakewindows": fake_windows_crash,
+        "amongus": among_us,
+        "nyan": nyan_cat,
+    }
+    if kind in classic_effects:
+        classic_effects[kind]()
         return
     sound = start_maxwell_sound() if kind == "maxwell" else None
     print(color(f"{selected[1]} — STRG+C beendet", "96"))
