@@ -17,7 +17,7 @@ import urllib.parse
 from datetime import datetime
 
 APP_NAME = "SHADOW TOOLS"
-VERSION = "1.0"
+VERSION = "2.0"
 PREFIX = "/"
 RUNNING = True
 LOG_FILE = os.path.expanduser("~/shadow_tools_network.log")
@@ -62,6 +62,24 @@ def menu():
         ("/benchmark", "Kleinen Python-Leistungstest ausführen"),
         ("/logs [datei]", "Logdatei nach Fehlern/Warnungen durchsuchen"),
         ("/watchnet [sekunden]", "Internetverbindung überwachen"),
+        ("/device", "Geräteinformationen"),
+        ("/storage", "Speicherplatz anzeigen"),
+        ("/battery", "Akkuinformationen"),
+        ("/processes", "Laufende Prozesse"),
+        ("/sysinfo", "Systeminformationen"),
+        ("/ip", "IP-Adressen anzeigen"),
+        ("/dns <domain>", "DNS-Abfrage"),
+        ("/ping <host>", "Verbindung testen"),
+        ("/speed", "Internetgeschwindigkeit testen"),
+        ("/calc <rechnung>", "Taschenrechner"),
+        ("/convert <wert> <einheit>", "Einheiten umrechnen"),
+        ("/hash <text>", "SHA-256 Hash erzeugen"),
+        ("/base64 <text>", "Base64 kodieren/dekodieren"),
+        ("/timestamp [wert]", "Zeitstempel umrechnen"),
+        ("/ascii <text>", "ASCII-Art"),
+        ("/color", "ANSI-Farben anzeigen"),
+        ("/stopwatch", "Stoppuhr"),
+        ("/timer <sekunden>", "Countdown"),
         ("/about", "Infos zu Shadow Tools"),
         ("/exit", "Shadow Tools beenden"),
     ]
@@ -337,6 +355,341 @@ def watchnet(interval=5):
         print(color("\nÜberwachung beendet.", "90"))
 
 
+
+# SHADOWTOOLS_2_FEATURES
+
+def device_info():
+    print(color("\nGERÄTEINFORMATIONEN", "96"))
+    print(f"Gerät: {platform.machine()}")
+    print(f"Prozessor: {platform.processor() or 'Nicht verfügbar'}")
+    print(f"Architektur: {platform.architecture()[0]}")
+    print(f"Plattform: {platform.platform()}")
+    print(f"Python: {platform.python_version()}")
+
+
+def storage_info():
+    print(color("\nSPEICHERINFORMATIONEN", "96"))
+    paths = [("/", "Android-System"), (os.path.expanduser("~"), "Termux")]
+    for path, name in paths:
+        try:
+            total, used, free = shutil.disk_usage(path)
+            print(f"\n{name}: {path}")
+            print(f"Gesamt: {total / 1024**3:.2f} GB")
+            print(f"Belegt: {used / 1024**3:.2f} GB")
+            print(f"Frei:   {free / 1024**3:.2f} GB")
+        except OSError as exc:
+            print(f"{name}: {exc}")
+
+
+def battery_info():
+    print(color("\nAKKUINFORMATIONEN", "96"))
+    command = shutil.which("termux-battery-status")
+    if not command:
+        print("Nicht verfügbar. Termux:API-App und Paket werden benötigt.")
+        print("Paketinstallation: pkg install termux-api")
+        return
+    try:
+        result = subprocess.run(
+            [command], capture_output=True, text=True, timeout=8
+        )
+        if result.returncode == 0:
+            print(result.stdout.strip())
+        else:
+            print(result.stderr.strip() or "Akkuabfrage fehlgeschlagen.")
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"Fehler: {exc}")
+
+
+def process_info():
+    print(color("\nLAUFENDE PROZESSE", "96"))
+    command = shutil.which("ps")
+    if not command:
+        print("ps ist nicht verfügbar.")
+        return
+    try:
+        result = subprocess.run(
+            [command, "-A"], capture_output=True, text=True, timeout=8
+        )
+        print("\n".join(result.stdout.splitlines()[:35]))
+        if result.returncode:
+            print(result.stderr.strip())
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"Fehler: {exc}")
+
+
+def system_info():
+    print(color("\nSYSTEMINFORMATIONEN", "96"))
+    print(f"Betriebssystem: {platform.system()}")
+    print(f"Release: {platform.release()}")
+    print(f"Version: {platform.version()}")
+    print(f"Hostname: {platform.node()}")
+    print(f"Python: {sys.version.split()[0]}")
+    print(f"Arbeitsverzeichnis: {os.getcwd()}")
+    print(f"Benutzerverzeichnis: {os.path.expanduser('~')}")
+
+
+def network_ip():
+    print(color("\nNETZWERK / IP", "96"))
+    try:
+        hostname = socket.gethostname()
+        print(f"Hostname: {hostname}")
+        addresses = sorted({
+            item[4][0]
+            for item in socket.getaddrinfo(hostname, None)
+            if item[4][0] and ":" not in item[4][0]
+        })
+        print("Lokale IPv4: " + (", ".join(addresses) if addresses else "Nicht gefunden"))
+    except OSError as exc:
+        print(f"Lokale IP: {exc}")
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("1.1.1.1", 53))
+            print(f"Aktive lokale IPv4: {sock.getsockname()[0]}")
+    except OSError:
+        print("Aktive lokale IPv4: Nicht verfügbar")
+    try:
+        with urllib.request.urlopen("https://api.ipify.org", timeout=5) as response:
+            print(f"Öffentliche IP: {response.read(100).decode().strip()}")
+    except Exception:
+        print("Öffentliche IP: Nicht abrufbar")
+
+
+def dns_lookup(domain):
+    domain = domain.strip()
+    if not domain or len(domain) > 253 or any(c.isspace() for c in domain):
+        print("Bitte eine gültige Domain angeben.")
+        return
+    try:
+        results = socket.getaddrinfo(domain, None)
+        addresses = sorted({item[4][0] for item in results})
+        print(color(f"\nDNS // {domain}", "96"))
+        for address in addresses:
+            print(f"  {address}")
+    except socket.gaierror as exc:
+        print(f"DNS-Abfrage fehlgeschlagen: {exc}")
+
+
+def ping_host(host):
+    host = host.strip()
+    if not host or any(c.isspace() for c in host) or host.startswith("-"):
+        print("Bitte einen gültigen Hostnamen oder eine IP angeben.")
+        return
+    command = shutil.which("ping")
+    if not command:
+        print("ping ist nicht verfügbar.")
+        return
+    print(color(f"\nPING // {host}", "96"))
+    try:
+        result = subprocess.run(
+            [command, "-c", "4", "-W", "3", host],
+            capture_output=True, text=True, timeout=16
+        )
+        print(result.stdout or result.stderr)
+    except subprocess.TimeoutExpired:
+        print("Ping-Zeitlimit überschritten.")
+    except OSError as exc:
+        print(f"Fehler: {exc}")
+
+
+def speed_test():
+    print(color("\nINTERNET SPEED TEST", "96"))
+    print("Lädt ungefähr 1 MB Testdaten herunter.")
+    print("Der Test misst nur die Downloadgeschwindigkeit.")
+    try:
+        start = time.perf_counter()
+        with urllib.request.urlopen(
+            "https://speed.cloudflare.com/__down?bytes=1000000", timeout=20
+        ) as response:
+            data = response.read(1_100_000)
+        elapsed = time.perf_counter() - start
+        if not data or elapsed <= 0:
+            print("Keine gültigen Testdaten erhalten.")
+            return
+        mbps = len(data) * 8 / elapsed / 1_000_000
+        print(f"Daten: {len(data) / 1_000_000:.2f} MB")
+        print(f"Zeit: {elapsed:.2f} Sekunden")
+        print(color(f"Download: {mbps:.2f} Mbit/s", "92"))
+    except Exception as exc:
+        print(f"Speedtest fehlgeschlagen: {exc}")
+
+
+def calculator(expression):
+    import operator
+    operators = {
+        ast.Add: operator.add, ast.Sub: operator.sub,
+        ast.Mult: operator.mul, ast.Div: operator.truediv,
+        ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod,
+        ast.Pow: operator.pow, ast.USub: operator.neg,
+        ast.UAdd: operator.pos,
+    }
+    try:
+        tree = ast.parse(expression, mode="eval")
+        nodes = list(ast.walk(tree))
+        if len(nodes) > 50:
+            raise ValueError("Rechnung ist zu komplex.")
+
+        def calculate(node):
+            if isinstance(node, ast.Expression):
+                return calculate(node.body)
+            if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+                if abs(node.value) > 10**12:
+                    raise ValueError("Zahl ist zu groß.")
+                return node.value
+            if isinstance(node, ast.BinOp) and type(node.op) in operators:
+                left, right = calculate(node.left), calculate(node.right)
+                if isinstance(node.op, ast.Pow) and abs(right) > 10:
+                    raise ValueError("Exponent darf höchstens 10 sein.")
+                result = operators[type(node.op)](left, right)
+                if isinstance(result, (int, float)) and abs(result) > 10**100:
+                    raise ValueError("Ergebnis ist zu groß.")
+                return result
+            if isinstance(node, ast.UnaryOp) and type(node.op) in operators:
+                return operators[type(node.op)](calculate(node.operand))
+            raise ValueError("Nur Zahlen und Grundrechenarten sind erlaubt.")
+
+        result = calculate(tree)
+        print(color(f"Ergebnis: {result}", "92"))
+    except ZeroDivisionError:
+        print("Division durch null ist nicht möglich.")
+    except (ValueError, SyntaxError, OverflowError) as exc:
+        print(f"Ungültige Rechnung: {exc}")
+
+
+def convert_units(value_text, unit):
+    try:
+        value = float(value_text.replace(",", "."))
+    except ValueError:
+        print("Bitte einen gültigen Zahlenwert angeben.")
+        return
+
+    conversions = {
+        "km": ("m", 1000), "m": ("km", 0.001),
+        "cm": ("m", 0.01), "mm": ("m", 0.001),
+        "kg": ("g", 1000), "g": ("kg", 0.001),
+        "gb": ("mb", 1000), "mb": ("gb", 0.001),
+        "gbib": ("mib", 1024), "mib": ("gbib", 1 / 1024),
+        "h": ("min", 60), "min": ("h", 1 / 60),
+        "minsec": ("s", 60), "smin": ("min", 1 / 60),
+        "c": ("f", lambda x: x * 9 / 5 + 32),
+        "f": ("c", lambda x: (x - 32) * 5 / 9),
+    }
+    key = unit.lower()
+    if key not in conversions:
+        print("Einheiten: km, m, cm, mm, kg, g, GB, MB, GBib, MiB, h, min, minsec, smin, C, F")
+        return
+    target, factor = conversions[key]
+    result = factor(value) if callable(factor) else value * factor
+    print(f"{value:g} {unit} = {result:g} {target}")
+
+
+def hash_text(value):
+    import hashlib
+    print("SHA-256:", hashlib.sha256(value.encode("utf-8")).hexdigest())
+
+
+def base64_tool(value):
+    import base64
+    mode = input("Kodieren oder dekodieren? [k/d]: ").strip().lower()
+    try:
+        if mode in ("k", "kodieren", "encode"):
+            print(base64.b64encode(value.encode()).decode())
+        elif mode in ("d", "dekodieren", "decode"):
+            print(base64.b64decode(value, validate=True).decode("utf-8"))
+        else:
+            print("Bitte k oder d eingeben.")
+    except Exception as exc:
+        print(f"Base64-Fehler: {exc}")
+
+
+def timestamp_tool(value):
+    try:
+        if value:
+            moment = datetime.fromtimestamp(float(value))
+        else:
+            moment = datetime.now()
+        print("Lokal:", moment.strftime("%Y-%m-%d %H:%M:%S"))
+        print("Unix:", int(moment.timestamp()))
+    except (ValueError, OverflowError, OSError):
+        print("Ungültiger Zeitstempel.")
+
+
+def ascii_tool(value):
+    alphabet = {
+        "A": [" ### ", "#   #", "#####", "#   #", "#   #"],
+        "B": ["#### ", "#   #", "#### ", "#   #", "#### "],
+        "C": [" ####", "#    ", "#    ", "#    ", " ####"],
+        "D": ["#### ", "#   #", "#   #", "#   #", "#### "],
+        "E": ["#####", "#    ", "#### ", "#    ", "#####"],
+        "F": ["#####", "#    ", "#### ", "#    ", "#    "],
+        "G": [" ####", "#    ", "# ###", "#   #", " ####"],
+        "H": ["#   #", "#   #", "#####", "#   #", "#   #"],
+        "I": ["#####", "  #  ", "  #  ", "  #  ", "#####"],
+        "J": ["#####", "   # ", "   # ", "#  # ", " ##  "],
+        "K": ["#   #", "#  # ", "###  ", "#  # ", "#   #"],
+        "L": ["#    ", "#    ", "#    ", "#    ", "#####"],
+        "M": ["#   #", "## ##", "# # #", "#   #", "#   #"],
+        "N": ["#   #", "##  #", "# # #", "#  ##", "#   #"],
+        "O": [" ### ", "#   #", "#   #", "#   #", " ### "],
+        "P": ["#### ", "#   #", "#### ", "#    ", "#    "],
+        "Q": [" ### ", "#   #", "# # #", "#  ##", " ####"],
+        "R": ["#### ", "#   #", "#### ", "#  # ", "#   #"],
+        "S": [" ####", "#    ", " ### ", "    #", "#### "],
+        "T": ["#####", "  #  ", "  #  ", "  #  ", "  #  "],
+        "U": ["#   #", "#   #", "#   #", "#   #", " ### "],
+        "V": ["#   #", "#   #", "#   #", " # # ", "  #  "],
+        "W": ["#   #", "#   #", "# # #", "## ##", "#   #"],
+        "X": ["#   #", " # # ", "  #  ", " # # ", "#   #"],
+        "Y": ["#   #", " # # ", "  #  ", "  #  ", "  #  "],
+        "Z": ["#####", "   # ", "  #  ", " #   ", "#####"],
+    }
+    value = value.upper()[:20]
+    for row in range(5):
+        print("  ".join(alphabet.get(c, ["     "] * 5)[row] for c in value))
+
+
+def color_tool():
+    print(color("\nSHADOW COLOR TEST", "96"))
+    for code in range(30, 38):
+        print(f"\033[{code}m  Farbe {code}  \033[0m", end="")
+    print()
+    for code in range(90, 98):
+        print(f"\033[{code}m  Farbe {code}  \033[0m", end="")
+    print("\nWenn du Farben siehst, unterstützt dein Terminal ANSI-Farben.")
+
+
+def stopwatch():
+    print(color("\nSTOPPUHR", "96"))
+    input("Enter startet die Stoppuhr ...")
+    start = time.perf_counter()
+    print("Läuft. Mit STRG+C stoppen.")
+    try:
+        while True:
+            elapsed = time.perf_counter() - start
+            print(f"\rZeit: {elapsed:09.2f} Sekunden", end="", flush=True)
+            time.sleep(0.05)
+    except KeyboardInterrupt:
+        print(f"\nGestoppt nach {time.perf_counter() - start:.2f} Sekunden.")
+
+
+def timer_tool(seconds):
+    try:
+        seconds = int(seconds)
+        if not 1 <= seconds <= 86400:
+            raise ValueError
+    except ValueError:
+        print("Bitte eine Zeit zwischen 1 und 86400 Sekunden angeben.")
+        return
+    print(color("\nTIMER", "96"))
+    try:
+        while seconds:
+            minutes, remaining = divmod(seconds, 60)
+            print(f"\rVerbleibend: {minutes:02d}:{remaining:02d}", end="", flush=True)
+            time.sleep(1)
+            seconds -= 1
+        print(color("\nZeit abgelaufen!", "92"))
+    except KeyboardInterrupt:
+        print("\nTimer abgebrochen.")
+
 def help_text():
     print("Gib Befehle mit dem aktuellen Präfix ein, z. B. /menu oder /password.")
     print("Parameter kommen hinter den Befehl, z. B. /logs ~/datei.log.")
@@ -388,6 +741,46 @@ def execute(line):
             print(color("Bitte ein Intervall als ganze Zahl angeben.", "91"))
             return
         watchnet(interval)
+    elif command == "device":
+        device_info()
+    elif command == "storage":
+        storage_info()
+    elif command == "battery":
+        battery_info()
+    elif command == "processes":
+        process_info()
+    elif command == "sysinfo":
+        system_info()
+    elif command == "ip":
+        network_ip()
+    elif command == "dns":
+        dns_lookup(arg or input("Domain: ").strip())
+    elif command == "ping":
+        ping_host(arg or input("Host: ").strip())
+    elif command == "speed":
+        speed_test()
+    elif command == "calc":
+        calculator(arg or input("Rechnung: ").strip())
+    elif command == "convert":
+        parts = arg.split()
+        if len(parts) == 2:
+            convert_units(parts[0], parts[1])
+        else:
+            print("Beispiel: /convert 5 km")
+    elif command == "hash":
+        hash_text(arg or input("Text: "))
+    elif command == "base64":
+        base64_tool(arg or input("Text: "))
+    elif command == "timestamp":
+        timestamp_tool(arg)
+    elif command == "ascii":
+        ascii_tool(arg or input("Text: "))
+    elif command == "color":
+        color_tool()
+    elif command == "stopwatch":
+        stopwatch()
+    elif command == "timer":
+        timer_tool(arg)
     elif command == "about":
         print(f"{APP_NAME} v{VERSION} | Python {platform.python_version()} | {platform.system()}")
         print("Lokales Toolset. Führt keine beliebigen Shell-Befehle aus.")
