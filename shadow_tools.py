@@ -213,11 +213,10 @@ def render_object(kind, angle):
     elif kind == "maxwell":
         # SHADOW_MAXWELL_3D
         def cat_point(x, y, z, ch):
+            # Nur horizontale Drehung um die senkrechte Katzenachse
             xr = x * ca + z * sa
             zr = -x * sa + z * ca
-            yy = y * cb - zr * sb
-            zz = y * sb + zr * cb
-            put(xr * 1.12, yy * 1.12, zz, ch)
+            put(xr * 1.12, y * 1.12, zr, ch)
 
         def ellipsoid(cx, cy, cz, rx, ry, rz, chars):
             for lat in range(0, 181, 5):
@@ -318,8 +317,7 @@ def donut():
 # SHADOW_MAXWELL_3D_SOUND
 def maxwell_sound_file():
     filename = os.path.join(
-        os.path.expanduser("~"),
-        ".shadowtools",
+        os.path.dirname(os.path.abspath(__file__)),
         "maxwell-the-cat-theme.mp3"
     )
     if not os.path.isfile(filename):
