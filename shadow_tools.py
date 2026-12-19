@@ -654,8 +654,9 @@ def rickroll_3d():
         return
 
     terminal = shutil.get_terminal_size((80, 24))
+    # Nahezu das komplette Terminal nutzen, statt 16:9 beizubehalten.
     width = max(40, terminal.columns - 1)
-    height = max(12, min(terminal.lines - 5, round(width * 9 / 32)))
+    height = max(8, terminal.lines - 2)
     frame_size = width * height
     chars = " .:-=+*#%@"
     audio = None
