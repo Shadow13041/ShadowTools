@@ -1521,6 +1521,18 @@ def execute(line):
 
 def main():
     global RUNNING
+
+    # ASCII-Rick-Roll-Cache bei jedem Programmstart löschen.
+    cache_dir = os.path.dirname(os.path.abspath(__file__))
+    for filename in os.listdir(cache_dir):
+        if filename.startswith("rickroll_ascii_") and (
+            filename.endswith(".gz") or filename.endswith(".gz.tmp")
+        ):
+            try:
+                os.remove(os.path.join(cache_dir, filename))
+            except OSError:
+                pass
+
     clear()
     banner()
     print("Tippe /menu für alle Funktionen. /exit beendet das Programm.\n")
