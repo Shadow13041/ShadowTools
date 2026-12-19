@@ -676,7 +676,7 @@ def rickroll_3d():
             [ffmpeg, "-hide_banner", "-loglevel", "error",
              "-stream_loop", "-1", "-re", "-i", video,
              "-an", "-vf",
-             f"fps=12,scale={width}:{height}:flags=lanczos,format=gray",
+             f"fps=12,crop=iw/1.3:ih/1.3:(iw-iw/1.3)/2:(ih-ih/1.3)/2,scale={width}:{height},format=gray",
              "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL
