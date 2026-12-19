@@ -661,7 +661,7 @@ def rickroll_cached_3d():
     video = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rickroll.mp4")
     ffmpeg = shutil.which("ffmpeg")
     mpv = shutil.which("mpv")
-    fps = 100
+    fps = 120
     chars = " .:-=+*#%@"
 
     if not os.path.isfile(video):
@@ -775,7 +775,7 @@ def rickroll_cached_3d():
         if len(frame) != frame_size:
             raise RuntimeError("ASCII-Cache ist beschädigt.")
 
-        print(color("RICK ROLL // ASCII CACHE // 100 FPS // STRG+C beendet", "96"))
+        print(color("RICK ROLL // ASCII CACHE // 120 FPS // STRG+C beendet", "96"))
         sys.stdout.write("\033[2J\033[H")
         sys.stdout.flush()
 
