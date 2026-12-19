@@ -691,25 +691,80 @@ def next_video_id(videos):
     return number
 
 
-def add_video_file(source, display_name=None):
-    source = os.path.abspath(os.path.expanduser(source))
+def find_video_sources(filename):
+    filename = os.path.expanduser(filename.strip())
+    if not filename:
+        return []
 
-    if not os.path.isfile(source):
-        fallback = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)),
-            os.path.expanduser(source)
-        )
-        if os.path.isfile(fallback):
-            source = os.path.abspath(fallback)
-        else:
-            print(color(f"Videodatei nicht gefunden: {source}", "91"))
+    direct_candidates = [
+        filename,
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), filename)
+    ]
+    for candidate in direct_candidates:
+        if os.path.isfile(candidate):
+            return [os.path.abspath(candidate)]
+
+    wanted = os.path.basename(filename).casefold()
+    roots = [os.path.expanduser("~"), "/storage/emulated/0"]
+    ignored_dirs = {
+        ".cache", ".git", "__pycache__", ".gradle", ".npm",
+        "node_modules", "Android"
+    }
+    found = []
+    seen = set()
+
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        for current, dirs, files in os.walk(
+            root, topdown=True, followlinks=False,
+            onerror=lambda _error: None
+        ):
+            dirs[:] = [
+                name for name in dirs
+                if name not in ignored_dirs
+                and os.path.realpath(os.path.join(current, name))
+                    != os.path.realpath(VIDEO_ROOT)
+            ]
+            for name in files:
+                if name.casefold() == wanted:
+                    path = os.path.abspath(os.path.join(current, name))
+                    real = os.path.realpath(path)
+                    if real not in seen:
+                        seen.add(real)
+                        found.append(path)
+
+    return sorted(found)
+
+
+def add_video_file(source, display_name=None):
+    matches = find_video_sources(source)
+
+    if not matches:
+        print(color(f'Datei nicht gefunden: "{source}"', "91"))
+        print("Prüfe den Speicherzugriff mit: termux-setup-storage")
+        return None
+
+    if len(matches) > 1:
+        print(color("Mehrere Dateien mit diesem Namen gefunden:", "93"))
+        for index, path in enumerate(matches, 1):
+            print(f"  {index}. {path}")
+        try:
+            choice = int(input("Welche Datei soll kopiert werden? Nummer: ").strip())
+        except (ValueError, EOFError):
+            print(color("Ungültige Auswahl.", "91"))
             return None
+        if not 1 <= choice <= len(matches):
+            print(color("Diese Auswahl gibt es nicht.", "91"))
+            return None
+        source = matches[choice - 1]
+    else:
+        source = matches[0]
 
     videos = load_video_registry()
     number = next_video_id(videos)
     original_name = os.path.basename(source)
-    target_name = f"{number}_{original_name}"
-    target = os.path.join(VIDEO_MEDIA_DIR, target_name)
+    target = os.path.join(VIDEO_MEDIA_DIR, f"{number}_{original_name}")
 
     try:
         shutil.copy2(source, target)
@@ -736,6 +791,7 @@ def add_video_file(source, display_name=None):
         return None
 
     print(color(f"Video hinzugefügt: Nummer {number} – {name}", "92"))
+    print(f"Gefunden unter: {source}")
     print(f"Kopie: {target}")
     return entry
 
