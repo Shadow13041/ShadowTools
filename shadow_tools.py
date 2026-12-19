@@ -767,7 +767,7 @@ def rickroll_cached_3d():
     audio = None
     cache_file = None
     ipc = None
-    ipc_path = f"/tmp/shadow_mpv_{os.getpid()}.sock"
+    ipc_path = os.path.join(os.path.expanduser("~"), f".shadow_mpv_{os.getpid()}.sock")
 
     try:
         cache_file = gzip.open(cache, "rb")
