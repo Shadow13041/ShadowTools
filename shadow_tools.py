@@ -550,12 +550,11 @@ def donut():
         ("3", "Kugel / Sphere", "sphere"),
         ("4", "Wellenfläche / Wave", "wave"),
         ("5", "Maxwell the Cat // Endlossound", "maxwell"),
-        ("6", "Rick Roll // ASCII-Video mit Sound", "rickroll"),
+        ("6", "Rick Roll // ASCII-Cache mit Sound", "rickroll_cached"),
         ("7", "DVD-Logo // Screensaver", "dvd"),
         ("8", "Fake Windows-Absturz", "fakewindows"),
         ("9", "Among Us // Crewmate", "amongus"),
         ("10", "Nyan Cat // Regenbogen", "nyan"),
-        ("11", "Rick Roll // ASCII-Cache mit Sound", "rickroll_cached"),
     ]
     print(color("\\nSHADOW 3D SHOWCASE", "96"))
     for number, name, _ in objects:
@@ -571,9 +570,6 @@ def donut():
         return
 
     kind = selected[2]
-    if kind == "rickroll":
-        rickroll_3d()
-        return
     if kind == "rickroll_cached":
         rickroll_cached_3d()
         return
@@ -897,88 +893,6 @@ def rickroll_cached_3d():
                 audio.wait(timeout=3)
             except subprocess.TimeoutExpired:
                 audio.kill()
-
-def rickroll_3d():
-    video = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rickroll.mp4")
-    ffmpeg = shutil.which("ffmpeg")
-    mpv = shutil.which("mpv")
-
-    if not os.path.isfile(video):
-        print(color("rickroll.mp4 fehlt neben shadow_tools.py.", "91"))
-        return
-    if not ffmpeg or not mpv:
-        print(color("Bitte ffmpeg und mpv installieren: pkg install ffmpeg mpv", "91"))
-        return
-
-    terminal = shutil.get_terminal_size((80, 24))
-    # Nahezu das komplette Terminal nutzen, statt 16:9 beizubehalten.
-    width = max(40, terminal.columns - 1)
-    height = max(8, terminal.lines - 2)
-    frame_size = width * height
-    chars = " .:-=+*#%@"
-    audio = None
-    video_process = None
-
-    print(color("RICK ROLL // STRG+C beendet", "96"))
-
-    try:
-        audio = subprocess.Popen(
-            [mpv, "--no-video", "--really-quiet",
-             "--loop-file=inf", video],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL
-        )
-
-        video_process = subprocess.Popen(
-            [ffmpeg, "-hide_banner", "-loglevel", "error",
-             "-stream_loop", "-1", "-re", "-i", video,
-             "-an", "-vf",
-             f"fps=40,crop=iw/1.3:ih/1.3:(iw-iw/1.3)/2:(ih-ih/1.3)/2,scale={width}:{height},format=gray",
-             "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL
-        )
-
-        while True:
-            frame = bytearray()
-            while len(frame) < frame_size:
-                chunk = video_process.stdout.read(frame_size - len(frame))
-                if not chunk:
-                    raise RuntimeError("Video-Decoder wurde unerwartet beendet.")
-                frame.extend(chunk)
-
-            lines = []
-            for y in range(height):
-                row = frame[y * width:(y + 1) * width]
-                lines.append("".join(
-                    chars[value * (len(chars) - 1) // 255]
-                    for value in row
-                ))
-
-            print("\033[H\033[J", end="")
-            print(color("SHADOW 3D // NEVER GONNA GIVE YOU UP", "96"))
-            print("\n".join(lines), flush=True)
-
-    except KeyboardInterrupt:
-        print(color("\nRick Roll beendet.", "90"))
-    except (OSError, RuntimeError) as exc:
-        print(color(f"Rick Roll-Fehler: {exc}", "91"))
-    finally:
-        if video_process:
-            if video_process.stdout:
-                video_process.stdout.close()
-            video_process.terminate()
-            try:
-                video_process.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                video_process.kill()
-        if audio:
-            audio.terminate()
-            try:
-                audio.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                audio.kill()
-
 
 def qr_tool():
     print(color("\nSHADOW QR GENERATOR", "96"))
