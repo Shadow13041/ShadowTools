@@ -789,7 +789,8 @@ def rickroll_cached_3d():
             stderr=subprocess.DEVNULL
         )
 
-        time.sleep(0.3)
+        time.sleep(0.35)
+        deadline = time.perf_counter()
 
         while True:
             sys.stdout.write(
