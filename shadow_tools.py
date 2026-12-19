@@ -213,48 +213,57 @@ def render_object(kind, angle):
     elif kind == "maxwell":
         # SHADOW_MAXWELL_3D
         def cat_point(x, y, z, ch):
-            xx = x * ca - z * sa
-            zz = x * sa + z * ca
-            yy = y * cb - zz * sb
-            z2 = y * sb + zz * cb
-            put(xx * 1.15, yy * 1.15, z2, ch)
+            xr = x * ca + z * sa
+            zr = -x * sa + z * ca
+            yy = y * cb - zr * sb
+            zz = y * sb + zr * cb
+            put(xr * 1.12, yy * 1.12, zz, ch)
 
-        # Rotierender Katzenkörper
-        for i in range(360):
-            a = math.radians(i)
-            for j in range(1, 13):
-                r = j / 12
-                x = 1.15 * r * math.cos(a)
-                y = 0.62 * r * math.sin(a)
-                cat_point(x, y - 0.15, 0.15 * math.sin(a), "@%#*"[j % 4])
+        def ellipsoid(cx, cy, cz, rx, ry, rz, chars):
+            for lat in range(0, 181, 5):
+                v = math.radians(lat)
+                for lon in range(0, 360, 5):
+                    u = math.radians(lon)
+                    x = cx + rx * math.sin(v) * math.cos(u)
+                    y = cy + ry * math.cos(v)
+                    z = cz + rz * math.sin(v) * math.sin(u)
+                    shade = (math.sin(v) * math.cos(u) + 1) / 2
+                    ch = chars[min(len(chars) - 1, int(shade * len(chars)))]
+                    cat_point(x, y, z, ch)
 
-        # Kopf
-        for i in range(360):
-            a = math.radians(i)
-            x = 0.58 * math.cos(a)
-            y = 0.52 * math.sin(a) + 0.65
-            cat_point(x, y, 0.35, "#")
+        # Körper und Kopf
+        ellipsoid(-0.18, -0.02, 0, 0.95, 0.48, 0.43, " .:-=+*#%@")
+        ellipsoid(0.70, 0.35, 0.02, 0.48, 0.43, 0.40, " .:-=+*#%@")
 
-        # Ohren
-        for k in range(12):
-            for side in (-1, 1):
-                x = side * (0.32 + k * 0.025)
-                y = 1.05 + k * 0.035
-                cat_point(x, y, 0.35, "#")
+        # Vier Beine
+        for x in (-0.72, 0.30):
+            for z in (-0.25, 0.25):
+                ellipsoid(x, -0.48, z, 0.16, 0.36, 0.15, " .:-=+*#")
 
-        # Augen und Nase
-        cat_point(-0.22, 0.72, 0.42, "o")
-        cat_point(0.22, 0.72, 0.42, "o")
-        cat_point(0, 0.48, 0.45, "*")
-        cat_point(-0.12, 0.43, 0.44, ".")
-        cat_point(0.12, 0.43, 0.44, ".")
+        # Dreieckige Ohren
+        for side in (-1, 1):
+            center = 0.70 + side * 0.29
+            for row in range(12):
+                y = 0.68 + row * 0.045
+                half = (row + 1) * 0.018
+                for step in range(9):
+                    x = center - half + step * half / 4
+                    cat_point(x, y, 0.27, "#")
 
-        # Schwanz
-        for k in range(35):
-            t = k / 34
-            x = -1.0 - 0.55 * math.sin(t * math.pi)
-            y = -0.1 + 0.9 * t
-            cat_point(x, y, 0.1 + t * 0.25, "~")
+        # Augen, Nase und Schnauze
+        cat_point(0.52, 0.42, 0.39, "o")
+        cat_point(0.87, 0.42, 0.39, "o")
+        cat_point(0.70, 0.22, 0.43, "*")
+        cat_point(0.62, 0.16, 0.40, ".")
+        cat_point(0.78, 0.16, 0.40, ".")
+
+        # Gebogener Schwanz
+        for k in range(45):
+            t = k / 44
+            x = -1.0 - 0.65 * math.sin(t * math.pi / 1.7)
+            y = -0.05 + 0.85 * t
+            z = 0.08 + 0.12 * math.sin(t * math.pi)
+            cat_point(x, y, z, "~")
 
     elif kind == "wave":
         for x in range(-28, 29):
@@ -272,7 +281,7 @@ def donut():
         ("2", "Würfel / Cube", "cube"),
         ("3", "Kugel / Sphere", "sphere"),
         ("4", "Wellenfläche / Wave", "wave"),
-        ("5", "Maxwell the Cat // mit Sound", "maxwell"),
+        ("5", "Maxwell the Cat // Endlossound", "maxwell"),
     ]
     print(color("\\nSHADOW 3D SHOWCASE", "96"))
     for number, name, _ in objects:
@@ -281,6 +290,7 @@ def donut():
     choice = input("\\nObjekt auswählen: ").strip()
     if choice == "0":
         return
+
     selected = next((item for item in objects if item[0] == choice), None)
     if selected is None:
         print(color("Ungültige Auswahl.", "91"))
@@ -289,6 +299,7 @@ def donut():
     kind = selected[2]
     sound = start_maxwell_sound() if kind == "maxwell" else None
     print(color(f"{selected[1]} — STRG+C beendet", "96"))
+
     try:
         angle = 0.0
         while True:
@@ -300,81 +311,49 @@ def donut():
             time.sleep(0.07)
     except KeyboardInterrupt:
         print(color("\\n3D-Animation beendet.", "90"))
+    finally:
+        stop_maxwell_sound(sound)
 
 
 # SHADOW_MAXWELL_3D_SOUND
 def maxwell_sound_file():
-    import math
-    import struct
-    import wave
-
-    folder = os.path.join(os.path.expanduser("~"), ".shadowtools")
-    os.makedirs(folder, exist_ok=True)
-    filename = os.path.join(folder, "maxwell_theme.wav")
-
-    if os.path.isfile(filename):
-        return filename
-
-    rate = 22050
-    melody = [523, 659, 784, 659, 587, 698, 880, 698,
-              523, 659, 784, 1046, 880, 784, 659, 523]
-    duration = 0.16
-    samples = []
-
-    for frequency in melody:
-        count = int(rate * duration)
-        for i in range(count):
-            t = i / rate
-            fade = min(1.0, i / 180, (count - i) / 180)
-            value = math.sin(2 * math.pi * frequency * t)
-            value += 0.25 * math.sin(2 * math.pi * frequency * 2 * t)
-            sample = int(6500 * fade * value)
-            samples.append(struct.pack("<h", sample))
-
-    with wave.open(filename, "wb") as audio:
-        audio.setnchannels(1)
-        audio.setsampwidth(2)
-        audio.setframerate(rate)
-        audio.writeframes(b"".join(samples))
-
+    filename = os.path.join(
+        os.path.expanduser("~"),
+        ".shadowtools",
+        "maxwell-the-cat-theme.mp3"
+    )
+    if not os.path.isfile(filename):
+        raise FileNotFoundError("Maxwell-Audiodatei fehlt: " + filename)
     return filename
 
 
 def start_maxwell_sound():
-    player = shutil.which("termux-media-player")
+    player = shutil.which("mpv")
     if not player:
-        print(color("Sound nicht verfügbar: Termux:API fehlt.", "93"))
-        print("Installation: pkg install termux-api")
+        print(color("mpv fehlt. Installiere es mit: pkg install mpv", "93"))
         return None
 
     try:
         filename = maxwell_sound_file()
-        process = subprocess.Popen(
-            [player, "play", filename],
+        return subprocess.Popen(
+            [player, "--no-video", "--really-quiet",
+             "--loop-file=inf", filename],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL
         )
-        return (player, process)
     except (OSError, ValueError) as exc:
-        print(f"Sound konnte nicht gestartet werden: {exc}")
+        print(f"Maxwell-Sound konnte nicht gestartet werden: {exc}")
         return None
 
 
-def stop_maxwell_sound(sound):
-    if sound is None:
+def stop_maxwell_sound(process):
+    if process is None:
         return
-    player, process = sound
-    try:
-        subprocess.run(
-            [player, "stop"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=3
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        pass
     try:
         process.terminate()
+        process.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        process.kill()
     except OSError:
         pass
 
