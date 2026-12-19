@@ -771,12 +771,9 @@ def rickroll_cached_3d():
         cache_file = gzip.open(cache, "rb")
         cache_file.readline()
 
-        audio = subprocess.Popen(
-            [mpv, "--no-video", "--really-quiet",
-             "--loop-file=inf", video],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL
-        )
+        frame = read_exact(cache_file, frame_size)
+        if len(frame) != frame_size:
+            raise RuntimeError("ASCII-Cache ist beschädigt.")
 
         print(color("RICK ROLL // ASCII CACHE // 100 FPS // STRG+C beendet", "96"))
         sys.stdout.write("\033[2J\033[H")
@@ -785,18 +782,14 @@ def rickroll_cached_3d():
         interval = 1.0 / fps
         deadline = time.perf_counter()
 
+        audio = subprocess.Popen(
+            [mpv, "--no-video", "--really-quiet",
+             "--loop-file=inf", video],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
+
         while True:
-            frame = read_exact(cache_file, frame_size)
-
-            if not frame:
-                cache_file.close()
-                cache_file = gzip.open(cache, "rb")
-                cache_file.readline()
-                frame = read_exact(cache_file, frame_size)
-
-            if len(frame) != frame_size:
-                raise RuntimeError("ASCII-Cache ist beschädigt.")
-
             sys.stdout.write(
                 "\033[H" +
                 color("SHADOW 3D // NEVER GONNA GIVE YOU UP", "96") +
@@ -808,6 +801,16 @@ def rickroll_cached_3d():
             delay = deadline - time.perf_counter()
             if delay > 0:
                 time.sleep(delay)
+
+            frame = read_exact(cache_file, frame_size)
+            if not frame:
+                cache_file.close()
+                cache_file = gzip.open(cache, "rb")
+                cache_file.readline()
+                frame = read_exact(cache_file, frame_size)
+
+            if len(frame) != frame_size:
+                raise RuntimeError("ASCII-Cache ist beschädigt.")
 
     except KeyboardInterrupt:
         print(color("\nRick Roll beendet.", "90"))
