@@ -383,7 +383,7 @@ def among_us_sprite(step):
                   max(1, radius - 1), fill)
 
     # Rucksack
-    rounded_rect(2, 8, 9, 16, 2, "D")
+    rounded_rect(3, 8, 8, 16, 2, "D")
 
     # Getrennte Stiefel mit kleiner Gehbewegung
     stride = step % 2
