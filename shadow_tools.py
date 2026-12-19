@@ -404,8 +404,10 @@ def among_us_sprite(step):
     for y, x1, x2 in ((6, 13, 17), (7, 13, 16), (8, 14, 16)):
         for x in range(x1, x2 + 1):
             grid[y][x] = "L"
-    grid[6][14] = "W"
-    grid[7][13] = "W"
+    # Gebogener weißer Lichtreflex oben links auf dem Visier
+    for y, x1, x2 in ((6, 13, 14), (7, 12, 13), (8, 12, 12)):
+        for x in range(x1, x2 + 1):
+            grid[y][x] = "W"
 
     return ["".join(row) for row in grid]
 
@@ -442,20 +444,11 @@ def among_us():
 
             sprite = [list(row) for row in among_us_sprite(tick // 4)]
 
-            # Visier-Funkeln während des Stopps
-            if pause_ticks > 0:
-                if tick % 4 < 2:
-                    sparkles = [(12, 5), (20, 8), (10, 4)]
-                else:
-                    sparkles = [(15, 4), (21, 6), (11, 9)]
-                for sx, sy in sparkles:
-                    if 0 <= sy < len(sprite) and 0 <= sx < len(sprite[sy]):
-                        sprite[sy][sx] = "S"
-
-                # Roter Verdachts-Effekt am Visier
-                if tick % 4 < 2:
-                    for sx, sy in ((11, 7), (21, 7)):
-                        sprite[sy][sx] = "X"
+            # Reflex blitzt beim Anhalten kurz heller auf.
+            # Der Glanz bleibt vollständig innerhalb der Glasfläche.
+            if pause_ticks > 0 and tick % 6 in (0, 1, 2):
+                for sx, sy in ((15, 6), (14, 7), (13, 8)):
+                    sprite[sy][sx] = "W"
 
             sprite = ["".join(row) for row in sprite]
             sprite_h = len(sprite)
