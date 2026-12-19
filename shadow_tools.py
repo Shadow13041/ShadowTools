@@ -422,16 +422,42 @@ def among_us():
         "C": "\033[46m",
         "L": "\033[106m",
         "W": "\033[107m",
+        "S": "\033[103m",
+        "X": "\033[101;97m",
     }
     reset = "\033[0m"
     tick = 0
     sprite_w = len(among_us_sprite(0)[0])
     x = -sprite_w
+    stopped = False
+    pause_ticks = 0
+    stop_at = max(0, canvas_w // 2 - sprite_w // 2)
 
-    print(color("AMONG US // PIXEL CREWMATE // STRG+C beendet", "96"))
+    print(color("AMONG US // IMPOSTOR MOMENT // STRG+C beendet", "96"))
     try:
         while True:
-            sprite = among_us_sprite(tick // 4)
+            if not stopped and pause_ticks == 0 and x >= stop_at:
+                stopped = True
+                pause_ticks = 20
+
+            sprite = [list(row) for row in among_us_sprite(tick // 4)]
+
+            # Visier-Funkeln während des Stopps
+            if pause_ticks > 0:
+                if tick % 4 < 2:
+                    sparkles = [(12, 5), (20, 8), (10, 4)]
+                else:
+                    sparkles = [(15, 4), (21, 6), (11, 9)]
+                for sx, sy in sparkles:
+                    if 0 <= sy < len(sprite) and 0 <= sx < len(sprite[sy]):
+                        sprite[sy][sx] = "S"
+
+                # Roter Verdachts-Effekt am Visier
+                if tick % 4 < 2:
+                    for sx, sy in ((11, 7), (21, 7)):
+                        sprite[sy][sx] = "X"
+
+            sprite = ["".join(row) for row in sprite]
             sprite_h = len(sprite)
             y = max(0, (canvas_h - sprite_h) // 2)
             screen = [[" " for _ in range(canvas_w)] for _ in range(canvas_h)]
@@ -443,7 +469,11 @@ def among_us():
                         screen[py][px] = pixel
 
             print("\033[H\033[2J", end="")
-            print(color("SHADOW 3D // AMONG US", "96"))
+            if pause_ticks > 0:
+                print(color("SHADOW 3D // IMPOSTOR?", "91"))
+            else:
+                print(color("SHADOW 3D // AMONG US", "96"))
+
             for row in screen:
                 output = []
                 for pixel in row:
@@ -453,9 +483,16 @@ def among_us():
                         output.append("  ")
                 print("".join(output))
 
-            x += 1
+            if pause_ticks > 0:
+                pause_ticks -= 1
+            else:
+                x += 1
+
             if x > canvas_w:
                 x = -sprite_w
+                stopped = False
+                pause_ticks = 0
+
             tick += 1
             time.sleep(0.10)
 
