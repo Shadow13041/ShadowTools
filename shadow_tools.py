@@ -789,6 +789,8 @@ def rickroll_cached_3d():
             stderr=subprocess.DEVNULL
         )
 
+        time.sleep(0.3)
+
         while True:
             sys.stdout.write(
                 "\033[H" +
