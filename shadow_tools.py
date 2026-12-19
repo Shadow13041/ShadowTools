@@ -373,9 +373,9 @@ def rickroll_3d():
         print(color("Bitte ffmpeg und mpv installieren: pkg install ffmpeg mpv", "91"))
         return
 
-    width, height = 58, 22
+    width, height = 80, 22
     frame_size = width * height
-    chars = " .:-=+*#%@"
+    chars = "  .'`^,:;Il!i><~+_-?][}{1)(|\\\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
     audio = None
     video_process = None
 
@@ -393,8 +393,8 @@ def rickroll_3d():
             [ffmpeg, "-hide_banner", "-loglevel", "error",
              "-stream_loop", "-1", "-re", "-i", video,
              "-an", "-vf",
-             "fps=12,scale=58:22:force_original_aspect_ratio=decrease,"
-             "pad=58:22:(ow-iw)/2:(oh-ih)/2,format=gray",
+             "fps=12,scale=80:22:force_original_aspect_ratio=decrease,"
+             "pad=80:22:(ow-iw)/2:(oh-ih)/2,format=gray",
              "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL
