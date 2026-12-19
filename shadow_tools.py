@@ -364,36 +364,52 @@ def fake_windows_crash():
 
 
 def among_us_sprite(step):
+    body = [
+        "          OOOOOOOOO          ",
+        "        OORRRRRRRRRROO        ",
+        "       OORRRRRRRRRRRRRO       ",
+        "      OORRRRRRRRRRRRRRRRO      ",
+        "     OORRRRRRRRRRRRRRRRRRO     ",
+        "    OORRRRRRRRRRRRRRRRRRRRO    ",
+        "   OORRRRRRRRRRRRRRRRRRRRRRO   ",
+        "  OORRRRRRRRRRRRRRRRRRRRRRRRO  ",
+        "  OORRRRRRRCCCLLLRRRRRRRRRRRRO  ",
+        "  ORRRRRRRRCCWWLLLRRRRRRRRRRRRO  ",
+        "  ORRRRRRRRCCCLLLRRRRRRRRRRRRRO  ",
+        "  OORRRRRRRRRRRRRRRRRRRRRRRRRRO  ",
+        "   OORRRRRRRRRRRRRRRRRRRRRRRRO   ",
+        "    OORRRRRRRRRRRRRRRRRRRRROO    ",
+        "      OOOOOOOOOOOOOOOOOOOO       ",
+    ]
+
+    # Zwei wechselnde Schrittpositionen.
     legs = [
-        ["       OOO     OOO       ",
-         "       ORR     RRO       ",
-         "       OOO     OOO       "],
-        ["        OOO   OOO        ",
-         "        ORR   RRO        ",
-         "        OOO   OOO        "],
+        [
+            "       OOOOO       OOOOO       ",
+            "      OORRROO     OORRROO      ",
+            "      OOOOOOO     OOOOOOO      ",
+        ],
+        [
+            "         OOOOO OOOOO           ",
+            "        OORRROOOORRROO         ",
+            "        OOOOO   OOOOO          ",
+        ],
     ][step % 2]
 
-    rows = [
-        "          OOOOOOO          ",
-        "        OORRRRRRROO        ",
-        "      OORRRRRRRRRRROO      ",
-        "     OORRRRRRRRRRRRRROO    ",
-        "     ORRRRRRRRRRRRRRRRO    ",
-        "    OORRRRRCCCLLLRRRRRO    ",
-        "    ORRRRRCCWWLLLRRRRRO    ",
-        "    ORRRRRCCCLLLRRRRRRO    ",
-        "    ORRRRRRRRRRRRRRRRRO    ",
-        "     OORRRRRRRRRRRRROO     ",
-        "       OOOOOOOOOOOOO       ",
-    ]
-    rows += legs
-    return [row.ljust(max(map(len, rows))) for row in rows]
+    # Rucksack auf der linken Seite.
+    body[5] = "  DDOORRRRRRRRRRRRRRRRRRRRRRRO    "
+    body[6] = "  DDOORRRRRRRRRRRRRRRRRRRRRRRRO   "
+    body[7] = "  DDOORRRRRRRRRRRRRRRRRRRRRRRRRRO  "
+    body[11] = "  DDOORRRRRRRRRRRRRRRRRRRRRRRRRRO  "
+
+    return body + legs
 
 
 def among_us():
     width, height = shutil.get_terminal_size((80, 24))
     canvas_w = max(12, width // 2 - 1)
     canvas_h = max(8, height - 3)
+
     palette = {
         "O": "\033[40m",
         "R": "\033[101m",
@@ -404,25 +420,15 @@ def among_us():
     }
     reset = "\033[0m"
     tick = 0
-    x = -30
+    sprite_w = max(map(len, among_us_sprite(0)))
+    x = -sprite_w
 
     print(color("AMONG US // PIXEL CREWMATE // STRG+C beendet", "96"))
     try:
         while True:
-            base_sprite = among_us_sprite(tick // 3)
-
-            # Vertikal strecken: 14 auf 20 Zeilen, ohne die Breite zu verändern.
-            sprite = []
-            stretch_rows = {1, 3, 5, 7, 9, 11}
-            for index, line in enumerate(base_sprite):
-                sprite.append(line)
-                if index in stretch_rows:
-                    sprite.append(line)
-
+            sprite = among_us_sprite(tick // 4)
             sprite_h = len(sprite)
-            sprite_w = max(map(len, sprite))
             y = max(0, (canvas_h - sprite_h) // 2)
-
             screen = [[" " for _ in range(canvas_w)] for _ in range(canvas_h)]
 
             for sy, line in enumerate(sprite):
@@ -450,6 +456,7 @@ def among_us():
 
     except KeyboardInterrupt:
         print(color("\nCrewmate-Animation beendet.", "90"))
+
 
 def nyan_cat():
     # Pop-Tart-Katze mit Regenbogenspur und animierten Beinen.
