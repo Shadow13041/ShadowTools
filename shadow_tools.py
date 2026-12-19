@@ -365,49 +365,42 @@ def fake_windows_crash():
 
 def among_us_sprite(step):
     body = [
-        "          OOOOOOOOO          ",
-        "        OORRRRRRRRRROO        ",
-        "       OORRRRRRRRRRRRRO       ",
-        "      OORRRRRRRRRRRRRRRRO      ",
-        "     OORRRRRRRRRRRRRRRRRRO     ",
-        "    OORRRRRRRRRRRRRRRRRRRRO    ",
-        "   OORRRRRRRRRRRRRRRRRRRRRRO   ",
-        "  OORRRRRRRRRRRRRRRRRRRRRRRRO  ",
-        "  OORRRRRRRCCCLLLRRRRRRRRRRRRO  ",
-        "  ORRRRRRRRCCWWLLLRRRRRRRRRRRRO  ",
-        "  ORRRRRRRRCCCLLLRRRRRRRRRRRRRO  ",
-        "  OORRRRRRRRRRRRRRRRRRRRRRRRRRO  ",
+        "           OOOOOOOOO           ",
+        "         OORRRRRRRRRROO         ",
+        "        OORRRRRRRRRRRRRO        ",
+        "       OORRRRRRRRRRRRRRRRO       ",
+        "      OORRRRRRRRRRRRRRRRRRO      ",
+        "     OORRRRRRRRRRRRRRRRRRRRO     ",
+        "    OORRRRRRRRRRRRRRRRRRRRRRO    ",
         "   OORRRRRRRRRRRRRRRRRRRRRRRRO   ",
-        "    OORRRRRRRRRRRRRRRRRRRRROO    ",
-        "      OOOOOOOOOOOOOOOOOOOO       ",
+        "  DDOORRRRRRRRRRRRRRRRRRRRRRRRO   ",
+        "  DDOORRRRRRRRRCCCLLLRRRRRRRRRRO   ",
+        "  DDOORRRRRRRRCCWWLLLRRRRRRRRRRO   ",
+        "  DDOORRRRRRRRCCCLLLRRRRRRRRRRRO   ",
+        "   OORRRRRRRRRRRRRRRRRRRRRRRRRO    ",
+        "    OORRRRRRRRRRRRRRRRRRRRRRRO     ",
+        "      OOOOOOOOOOOOOOOOOOOOO         ",
     ]
 
-    # Zwei wechselnde Schrittpositionen.
     legs = [
         [
-            "       OOOOO       OOOOO       ",
-            "      OORRROO     OORRROO      ",
-            "      OOOOOOO     OOOOOOO      ",
+            "       OOOOOO       OOOOOO       ",
+            "       ORRRRO       ORRRRO       ",
+            "       OOOOOO       OOOOOO       ",
         ],
         [
-            "         OOOOO OOOOO           ",
-            "        OORRROOOORRROO         ",
-            "        OOOOO   OOOOO          ",
+            "          OOOOOO OOOOOO           ",
+            "          ORRRRO ORRRRO           ",
+            "          OOOOOO OOOOOO           ",
         ],
     ][step % 2]
 
-    # Rucksack auf der linken Seite.
-    body[5] = "  DDOORRRRRRRRRRRRRRRRRRRRRRRO    "
-    body[6] = "  DDOORRRRRRRRRRRRRRRRRRRRRRRRO   "
-    body[7] = "  DDOORRRRRRRRRRRRRRRRRRRRRRRRRRO  "
-    body[11] = "  DDOORRRRRRRRRRRRRRRRRRRRRRRRRRO  "
-
-    return body + legs
+    return [line.ljust(max(map(len, body + legs))) for line in body + legs]
 
 
 def among_us():
     width, height = shutil.get_terminal_size((80, 24))
-    canvas_w = max(12, width // 2 - 1)
+    canvas_w = max(12, width - 1)
     canvas_h = max(8, height - 3)
 
     palette = {
@@ -443,9 +436,9 @@ def among_us():
                 output = []
                 for pixel in row:
                     if pixel in palette:
-                        output.append(palette[pixel] + "  " + reset)
+                        output.append(palette[pixel] + " " + reset)
                     else:
-                        output.append("  ")
+                        output.append(" ")
                 print("".join(output))
 
             x += 1
