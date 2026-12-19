@@ -766,30 +766,92 @@ def rickroll_cached_3d():
 
     audio = None
     cache_file = None
+    ipc = None
+    ipc_path = f"/tmp/shadow_mpv_{os.getpid()}.sock"
 
     try:
         cache_file = gzip.open(cache, "rb")
         cache_file.readline()
 
-        frame = read_exact(cache_file, frame_size)
-        if len(frame) != frame_size:
-            raise RuntimeError("ASCII-Cache ist beschädigt.")
-
         print(color("RICK ROLL // ASCII CACHE // 120 FPS // STRG+C beendet", "96"))
         sys.stdout.write("\033[2J\033[H")
         sys.stdout.flush()
 
-        interval = 1.0 / fps
-        deadline = time.perf_counter()
+        if os.path.exists(ipc_path):
+            os.unlink(ipc_path)
 
         audio = subprocess.Popen(
             [mpv, "--no-video", "--really-quiet",
-             "--loop-file=inf", video],
+             "--loop-file=inf", f"--input-ipc-server={ipc_path}", video],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL
         )
 
-        time.sleep(0.5)
+        ipc = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        connect_deadline = time.monotonic() + 5.0
+
+        while True:
+            try:
+                ipc.connect(ipc_path)
+                break
+            except OSError:
+                if time.monotonic() >= connect_deadline:
+                    raise RuntimeError("MPV-IPC konnte nicht gestartet werden.")
+                time.sleep(0.02)
+
+        ipc.settimeout(0.2)
+        ipc_buffer = bytearray()
+
+        def get_mpv_time(request_id):
+            ipc.sendall(
+                (json.dumps({
+                    "command": ["get_property", "time-pos"],
+                    "request_id": request_id
+                }) + "\n").encode("utf-8")
+            )
+
+            response_deadline = time.monotonic() + 5.0
+
+            while time.monotonic() < response_deadline:
+                try:
+                    ipc_buffer.extend(ipc.recv(4096))
+                except socket.timeout:
+                    continue
+
+                while b"\n" in ipc_buffer:
+                    line, _, rest = ipc_buffer.partition(b"\n")
+                    ipc_buffer[:] = rest
+
+                    try:
+                        message = json.loads(line.decode("utf-8"))
+                    except (ValueError, UnicodeDecodeError):
+                        continue
+
+                    if message.get("request_id") == request_id:
+                        if message.get("error") != "success":
+                            raise RuntimeError("MPV-Zeit konnte nicht gelesen werden.")
+                        return float(message["data"])
+
+            raise RuntimeError("Keine Antwort von MPV erhalten.")
+
+        playback_pos = 0.0
+        request_id = 0
+
+        while playback_pos <= 0.02:
+            if audio.poll() is not None:
+                raise RuntimeError("MPV wurde unerwartet beendet.")
+            request_id += 1
+            playback_pos = get_mpv_time(request_id)
+
+        frame_index = int(playback_pos * fps)
+        frame = b""
+
+        for _ in range(frame_index + 1):
+            frame = read_exact(cache_file, frame_size)
+            if len(frame) != frame_size:
+                raise RuntimeError("ASCII-Cache ist beschädigt.")
+
+        interval = 1.0 / fps
         deadline = time.perf_counter()
 
         while True:
@@ -817,9 +879,13 @@ def rickroll_cached_3d():
 
     except KeyboardInterrupt:
         print(color("\nRick Roll beendet.", "90"))
-    except (OSError, RuntimeError) as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         print(color(f"Rick Roll-Fehler: {exc}", "91"))
     finally:
+        if ipc:
+            ipc.close()
+        if os.path.exists(ipc_path):
+            os.unlink(ipc_path)
         if cache_file:
             cache_file.close()
         if audio:
