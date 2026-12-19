@@ -409,7 +409,16 @@ def among_us():
     print(color("AMONG US // PIXEL CREWMATE // STRG+C beendet", "96"))
     try:
         while True:
-            sprite = among_us_sprite(tick // 3)
+            base_sprite = among_us_sprite(tick // 3)
+
+            # Vertikal strecken: 14 auf 20 Zeilen, ohne die Breite zu verändern.
+            sprite = []
+            stretch_rows = {1, 3, 5, 7, 9, 11}
+            for index, line in enumerate(base_sprite):
+                sprite.append(line)
+                if index in stretch_rows:
+                    sprite.append(line)
+
             sprite_h = len(sprite)
             sprite_w = max(map(len, sprite))
             y = max(0, (canvas_h - sprite_h) // 2)
