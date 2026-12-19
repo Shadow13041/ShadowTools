@@ -649,7 +649,7 @@ def stop_maxwell_sound(process):
 
 
 def _rickroll_ascii_frame(raw, width, height, chars):
-    lookup = bytes(chars[i * (len(chars) - 1) // 255] for i in range(256))
+    lookup = bytes(ord(chars[i * (len(chars) - 1) // 255]) for i in range(256))
     pixels = raw.translate(lookup)
     return b"\n".join(
         pixels[y * width:(y + 1) * width]
