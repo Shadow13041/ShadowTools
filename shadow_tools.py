@@ -829,10 +829,11 @@ def rickroll_cached_3d():
 
                     if message.get("request_id") == request_id:
                         if message.get("error") != "success":
-                            raise RuntimeError("MPV-Zeit konnte nicht gelesen werden.")
-                        return float(message["data"])
+                            return None
+                        data = message.get("data")
+                        return float(data) if data is not None else None
 
-            raise RuntimeError("Keine Antwort von MPV erhalten.")
+            return None
 
         playback_pos = 0.0
         request_id = 0
@@ -842,6 +843,8 @@ def rickroll_cached_3d():
                 raise RuntimeError("MPV wurde unerwartet beendet.")
             request_id += 1
             playback_pos = get_mpv_time(request_id)
+            if playback_pos is None:
+                time.sleep(0.02)
 
         frame_index = int(playback_pos * fps)
         frame = b""
