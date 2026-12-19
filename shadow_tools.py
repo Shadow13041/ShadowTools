@@ -277,137 +277,171 @@ def render_object(kind, angle):
 
 # SHADOW_3D_CLASSICS
 
+
 def dvd_bounce():
     width, height = shutil.get_terminal_size((80, 24))
-    width, height = max(30, width - 2), max(10, height - 4)
-    logo = ["  DVD VIDEO  ", " DIGITAL DISC "]
-    x, y, dx, dy, tick = 2, 2, 1, 1, 0
+    width, height = max(24, width - 1), max(8, height - 3)
+    logo = ["  ____  ", " |DVD | ", " |____| ", " VIDEO  "]
+    lw, lh = max(map(len, logo)), len(logo)
+    x, y = 0.0, 0.0
+    dx, dy = 1.0, 1.0
     colors = ["91", "93", "92", "96", "94", "95"]
+    color_index = 0
     print(color("DVD SCREENSAVER // STRG+C beendet", "96"))
     try:
         while True:
+            max_x, max_y = max(0, width - lw), max(0, height - lh)
             screen = [[" " for _ in range(width)] for _ in range(height)]
             for j, line in enumerate(logo):
                 for i, ch in enumerate(line):
-                    if 0 <= y + j < height and 0 <= x + i < width:
-                        screen[y + j][x + i] = ch
+                    screen[int(y) + j][int(x) + i] = ch
             print("\033[H\033[2J", end="")
             print(color("SHADOW 3D // DVD", "96"))
-            print(color("\n".join("".join(row) for row in screen), colors[tick % len(colors)]), flush=True)
-            max_x = max(0, width - max(map(len, logo)))
-            max_y = max(0, height - len(logo))
+            print(color("\n".join("".join(row) for row in screen), colors[color_index]), flush=True)
             nx, ny = x + dx, y + dy
-            if nx <= 0 or nx >= max_x:
+            bounced = False
+            if nx < 0 or nx > max_x:
                 dx *= -1
-                tick += 1
-            if ny <= 0 or ny >= max_y:
+                nx = max(0, min(max_x, x + dx))
+                bounced = True
+            if ny < 0 or ny > max_y:
                 dy *= -1
-                tick += 1
-            x, y = max(0, min(max_x, x + dx)), max(0, min(max_y, y + dy))
-            time.sleep(0.045)
+                ny = max(0, min(max_y, y + dy))
+                bounced = True
+            if bounced:
+                color_index = (color_index + 1) % len(colors)
+            x, y = nx, ny
+            time.sleep(0.035)
     except KeyboardInterrupt:
         print(color("\nDVD-Animation beendet.", "90"))
 
 
 def fake_windows_crash():
-    print("\033[H\033[2J", end="")
     blue = "\033[44;97m"
     reset = "\033[0m"
-    print(blue)
-    print("\n\n")
-    print("  SHADOW SIMULATION // FAKE WINDOWS ERROR")
-    print()
-    print("  Auf dem Bildschirm ist ein simulierter")
-    print("  Windows-Fehler aufgetreten.")
-    print()
-    print("  Keine echte Systemdatei wurde verändert.")
-    print()
-    print("  Fehlercode: SHADOW_0x000000DE")
-    print()
-    print("  Diagnose wird vorbereitet ...")
+    width, height = shutil.get_terminal_size((80, 24))
+    width, height = max(30, width), max(12, height)
     try:
-        for pct in range(0, 101, 2):
-            print(f"\r  Demo-Fortschritt: {pct:3d}%", end="", flush=True)
-            time.sleep(0.08)
-        print("\n\n  Simulation abgeschlossen.")
-        time.sleep(1.5)
-        print("\n  SYSTEM NEUSTART ...")
-        for dots in range(1, 5):
-            print("\r  Starte Demo neu" + "." * dots, end="", flush=True)
-            time.sleep(0.6)
-        print(reset)
-        print(color("\nFake-Absturz beendet. Dein Android-System lief die ganze Zeit normal.", "92"))
+        for phase in range(3):
+            print("\033[H\033[2J", end="")
+            print(blue)
+            if phase == 0:
+                print("\n\n\n")
+                print("   :( ")
+                print("\n   Auf deinem PC ist ein Problem aufgetreten.")
+                print("   Es werden einige Fehlerinformationen gesammelt.")
+                print()
+                for pct in range(0, 101, 5):
+                    print(f"\r   {pct}% abgeschlossen", end="", flush=True)
+                    time.sleep(0.12)
+            elif phase == 1:
+                print("\n\n")
+                print("   SHADOW // SYSTEM DIAGNOSTICS")
+                print()
+                print("   STOP CODE: CRITICAL_PROCESS_DIED")
+                print("   WHAT FAILED: shadow_demo.sys")
+                print()
+                print("   Diagnosedaten werden vorbereitet ...")
+                for pct in range(0, 101, 4):
+                    bar = "#" * (pct // 4) + "-" * (25 - pct // 4)
+                    print(f"\r   [{bar}] {pct:3d}%", end="", flush=True)
+                    time.sleep(0.08)
+            else:
+                print("\n\n\n")
+                print("   SHADOW SYSTEM")
+                print()
+                print("   Automatischer Neustart wird vorbereitet.")
+                for dots in range(4):
+                    print("\r   Neustart" + "." * dots + "   ", end="", flush=True)
+                    time.sleep(0.6)
+            time.sleep(1)
+        print(reset + "\033[H\033[2J", end="")
+        print(color("SHADOW // SYSTEM WIEDERHERGESTELLT", "92"))
+        print("Das war nur eine Simulation. Android wurde nicht verändert.")
     except KeyboardInterrupt:
         print(reset + color("\nSimulation abgebrochen.", "90"))
 
 
 def among_us():
+    # Mehrere Laufposen mit Visier, Rucksack und Beinen.
     frames = [
-        ["   ______", "  /      \\", " |  O     |", " |        |", "  \\______/"],
-        ["   ______", "  /      \\", " |     O  |", " |        |", "  \\______/"],
+        ["   ______", "  /      \\", " /  ____  \\", "|  /    \\  |", "| |      | |", " \\|______|/", "   /  \\", "  _/  \\_"],
+        ["   ______", "  /      \\", " /  ____  \\", "|  /    \\  |", "| |      | |", " \\|______|/", "    /\\", "   /  \\_"],
+        ["   ______", "  /      \\", " /  ____  \\", "|  /    \\  |", "| |      | |", " \\|______|/", "   /  \\", " _/    \\_"],
+        ["   ______", "  /      \\", " /  ____  \\", "|  /    \\  |", "| |      | |", " \\|______|/", "    /\\", " _/  \\ "],
     ]
     width, height = shutil.get_terminal_size((80, 24))
-    width, height = max(30, width - 2), max(10, height - 4)
-    x, direction, tick = 0, 1, 0
+    width, height = max(24, width - 1), max(10, height - 3)
+    x, tick = 0, 0
     print(color("AMONG US // STRG+C beendet", "96"))
     try:
         while True:
-            frame = frames[tick % 2]
+            frame = frames[tick % len(frames)]
+            top = max(0, height // 2 - len(frame) // 2)
             screen = [[" " for _ in range(width)] for _ in range(height)]
-            top = max(1, height // 2 - 3)
             for j, line in enumerate(frame):
                 for i, ch in enumerate(line):
-                    if 0 <= x + i < width and top + j < height:
-                        screen[top + j][x + i] = ch
+                    px = x + i
+                    py = top + j
+                    if 0 <= px < width and 0 <= py < height:
+                        screen[py][px] = ch
             print("\033[H\033[2J", end="")
             print(color("SHADOW 3D // AMONG US", "96"))
             print(color("\n".join("".join(row) for row in screen), "91"), flush=True)
-            x += direction
-            if x <= 0 or x >= width - 11:
-                direction *= -1
+            x += 1
+            if x > width:
+                x = -max(map(len, frame))
             tick += 1
-            time.sleep(0.12)
+            time.sleep(0.11)
     except KeyboardInterrupt:
-        print(color("\nCrewmate verschwunden.", "90"))
+        print(color("\nCrewmate-Animation beendet.", "90"))
 
 
 def nyan_cat():
+    # Pop-Tart-Katze mit Regenbogenspur und animierten Beinen.
     frames = [
-        [" /\\_/\\\\ ", "( o.o )", " > ^ < "],
-        [" /\\_/\\\\ ", "( -.- )", " > ^ < "],
+        [" /\\_/\\\\ ", "| o o | ", "|  ^  | ", " \\___/  "],
+        [" /\\_/\\\\ ", "| o o | ", "|  ^  | ", " \\___/  "],
     ]
     width, height = shutil.get_terminal_size((80, 24))
-    width, height = max(30, width - 2), max(10, height - 4)
-    x, tick = 0, 0
+    width, height = max(24, width - 1), max(10, height - 3)
+    x, tick = -12, 0
     rainbow = ["91", "93", "92", "96", "94", "95"]
     print(color("NYAN CAT // STRG+C beendet", "96"))
     try:
         while True:
             frame = frames[tick % 2]
+            # Pop-Tart-Körper und Katze zusammen
+            sprite = [
+                "  ___________  " + frame[0],
+                " /           \\ " + frame[1],
+                "|  *  *  *   | " + frame[2],
+                " \\___________/ " + frame[3],
+                "   /  \\  /  \\   ",
+            ]
+            y = max(0, height // 2 - len(sprite) // 2)
             screen = [[" " for _ in range(width)] for _ in range(height)]
-            y = max(1, height // 2 - 2)
-            trail = max(0, x - 24)
+            # Regenbogen läuft hinter der Katze her.
             for j in range(6):
                 row = y + j // 2
-                if row < height:
-                    for k in range(trail, x):
-                        if k < width:
-                            screen[row][k] = "~"
-            for j, line in enumerate(frame):
+                if 0 <= row < height:
+                    for k in range(max(0, x - 25), min(width, x)):
+                        screen[row][k] = "="
+            for j, line in enumerate(sprite):
                 for i, ch in enumerate(line):
-                    if 0 <= x + i < width and y + j < height:
-                        screen[y + j][x + i] = ch
+                    px, py = x + i, y + j
+                    if 0 <= px < width and 0 <= py < height:
+                        screen[py][px] = ch
             print("\033[H\033[2J", end="")
             print(color("SHADOW 3D // NYAN CAT", "96"))
             for j, row in enumerate(screen):
-                code = rainbow[(j + tick // 2) % len(rainbow)]
-                print(color("".join(row), code))
+                print(color("".join(row), rainbow[(j + tick // 2) % len(rainbow)]))
             print(flush=True)
-            x += 2
+            x += 1
             if x > width:
-                x = -10
+                x = -max(map(len, sprite))
             tick += 1
-            time.sleep(0.12)
+            time.sleep(0.10)
     except KeyboardInterrupt:
         print(color("\nNyan Cat beendet.", "90"))
 
