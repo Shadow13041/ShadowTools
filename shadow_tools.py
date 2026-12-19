@@ -210,6 +210,52 @@ def render_object(kind, angle):
             for k in range(steps+1):
                 t=k/steps
                 put((x1+(x2-x1)*t)*1.5,(y1+(y2-y1)*t)*1.5,z1+(z2-z1)*t,"#")
+    elif kind == "maxwell":
+        # SHADOW_MAXWELL_3D
+        def cat_point(x, y, z, ch):
+            xx = x * ca - z * sa
+            zz = x * sa + z * ca
+            yy = y * cb - zz * sb
+            z2 = y * sb + zz * cb
+            put(xx * 1.15, yy * 1.15, z2, ch)
+
+        # Rotierender Katzenkörper
+        for i in range(360):
+            a = math.radians(i)
+            for j in range(1, 13):
+                r = j / 12
+                x = 1.15 * r * math.cos(a)
+                y = 0.62 * r * math.sin(a)
+                cat_point(x, y - 0.15, 0.15 * math.sin(a), "@%#*"[j % 4])
+
+        # Kopf
+        for i in range(360):
+            a = math.radians(i)
+            x = 0.58 * math.cos(a)
+            y = 0.52 * math.sin(a) + 0.65
+            cat_point(x, y, 0.35, "#")
+
+        # Ohren
+        for k in range(12):
+            for side in (-1, 1):
+                x = side * (0.32 + k * 0.025)
+                y = 1.05 + k * 0.035
+                cat_point(x, y, 0.35, "#")
+
+        # Augen und Nase
+        cat_point(-0.22, 0.72, 0.42, "o")
+        cat_point(0.22, 0.72, 0.42, "o")
+        cat_point(0, 0.48, 0.45, "*")
+        cat_point(-0.12, 0.43, 0.44, ".")
+        cat_point(0.12, 0.43, 0.44, ".")
+
+        # Schwanz
+        for k in range(35):
+            t = k / 34
+            x = -1.0 - 0.55 * math.sin(t * math.pi)
+            y = -0.1 + 0.9 * t
+            cat_point(x, y, 0.1 + t * 0.25, "~")
+
     elif kind == "wave":
         for x in range(-28, 29):
             for y in range(-10, 11):
@@ -226,6 +272,7 @@ def donut():
         ("2", "Würfel / Cube", "cube"),
         ("3", "Kugel / Sphere", "sphere"),
         ("4", "Wellenfläche / Wave", "wave"),
+        ("5", "Maxwell the Cat // mit Sound", "maxwell"),
     ]
     print(color("\\nSHADOW 3D SHOWCASE", "96"))
     for number, name, _ in objects:
@@ -240,6 +287,7 @@ def donut():
         return
 
     kind = selected[2]
+    sound = start_maxwell_sound() if kind == "maxwell" else None
     print(color(f"{selected[1]} — STRG+C beendet", "96"))
     try:
         angle = 0.0
@@ -252,6 +300,84 @@ def donut():
             time.sleep(0.07)
     except KeyboardInterrupt:
         print(color("\\n3D-Animation beendet.", "90"))
+
+
+# SHADOW_MAXWELL_3D_SOUND
+def maxwell_sound_file():
+    import math
+    import struct
+    import wave
+
+    folder = os.path.join(os.path.expanduser("~"), ".shadowtools")
+    os.makedirs(folder, exist_ok=True)
+    filename = os.path.join(folder, "maxwell_theme.wav")
+
+    if os.path.isfile(filename):
+        return filename
+
+    rate = 22050
+    melody = [523, 659, 784, 659, 587, 698, 880, 698,
+              523, 659, 784, 1046, 880, 784, 659, 523]
+    duration = 0.16
+    samples = []
+
+    for frequency in melody:
+        count = int(rate * duration)
+        for i in range(count):
+            t = i / rate
+            fade = min(1.0, i / 180, (count - i) / 180)
+            value = math.sin(2 * math.pi * frequency * t)
+            value += 0.25 * math.sin(2 * math.pi * frequency * 2 * t)
+            sample = int(6500 * fade * value)
+            samples.append(struct.pack("<h", sample))
+
+    with wave.open(filename, "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(rate)
+        audio.writeframes(b"".join(samples))
+
+    return filename
+
+
+def start_maxwell_sound():
+    player = shutil.which("termux-media-player")
+    if not player:
+        print(color("Sound nicht verfügbar: Termux:API fehlt.", "93"))
+        print("Installation: pkg install termux-api")
+        return None
+
+    try:
+        filename = maxwell_sound_file()
+        process = subprocess.Popen(
+            [player, "play", filename],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
+        return (player, process)
+    except (OSError, ValueError) as exc:
+        print(f"Sound konnte nicht gestartet werden: {exc}")
+        return None
+
+
+def stop_maxwell_sound(sound):
+    if sound is None:
+        return
+    player, process = sound
+    try:
+        subprocess.run(
+            [player, "stop"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=3
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    try:
+        process.terminate()
+    except OSError:
+        pass
+
 
 def qr_tool():
     print(color("\nSHADOW QR GENERATOR", "96"))
