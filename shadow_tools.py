@@ -838,7 +838,7 @@ def rickroll_cached_3d():
         playback_pos = 0.0
         request_id = 0
 
-        while playback_pos is None or playback_pos <= 0.8:
+        while playback_pos is None or playback_pos <= 0.7:
             if audio.poll() is not None:
                 raise RuntimeError("MPV wurde unerwartet beendet.")
             request_id += 1
@@ -846,7 +846,7 @@ def rickroll_cached_3d():
             if playback_pos is None:
                 time.sleep(0.02)
 
-        frame_index = max(0, int((playback_pos - 0.8) * fps))
+        frame_index = max(0, int((playback_pos - 0.7) * fps))
         frame = b""
 
         for _ in range(frame_index + 1):
