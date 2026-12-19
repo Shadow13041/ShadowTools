@@ -362,40 +362,85 @@ def fake_windows_crash():
         print(reset + color("\nSimulation abgebrochen.", "90"))
 
 
-def among_us():
-    # Mehrere Laufposen mit Visier, Rucksack und Beinen.
-    frames = [
-        ["   ______", "  /      \\", " /  ____  \\", "|  /    \\  |", "| |      | |", " \\|______|/", "   /  \\", "  _/  \\_"],
-        ["   ______", "  /      \\", " /  ____  \\", "|  /    \\  |", "| |      | |", " \\|______|/", "    /\\", "   /  \\_"],
-        ["   ______", "  /      \\", " /  ____  \\", "|  /    \\  |", "| |      | |", " \\|______|/", "   /  \\", " _/    \\_"],
-        ["   ______", "  /      \\", " /  ____  \\", "|  /    \\  |", "| |      | |", " \\|______|/", "    /\\", " _/  \\ "],
+
+def among_us_sprite(step):
+    legs = [
+        ["       OOO     OOO       ",
+         "       ORR     RRO       ",
+         "       OOO     OOO       "],
+        ["        OOO   OOO        ",
+         "        ORR   RRO        ",
+         "        OOO   OOO        "],
+    ][step % 2]
+
+    rows = [
+        "          OOOOOOO          ",
+        "        OORRRRRRROO        ",
+        "      OORRRRRRRRRRROO      ",
+        "     OORRRRRRRRRRRRRROO    ",
+        "     ORRRRRRRRRRRRRRRRO    ",
+        "    OORRRRRCCCLLLRRRRRO    ",
+        "    ORRRRRCCWWLLLRRRRRO    ",
+        "    ORRRRRCCCLLLRRRRRRO    ",
+        "    ORRRRRRRRRRRRRRRRRO    ",
+        "     OORRRRRRRRRRRRROO     ",
+        "       OOOOOOOOOOOOO       ",
     ]
+    rows += legs
+    return [row.ljust(max(map(len, rows))) for row in rows]
+
+
+def among_us():
     width, height = shutil.get_terminal_size((80, 24))
-    width, height = max(24, width - 1), max(10, height - 3)
-    x, tick = 0, 0
-    print(color("AMONG US // STRG+C beendet", "96"))
+    canvas_w = max(12, width // 2 - 1)
+    canvas_h = max(8, height - 3)
+    palette = {
+        "O": "\033[40m",
+        "R": "\033[101m",
+        "D": "\033[41m",
+        "C": "\033[46m",
+        "L": "\033[106m",
+        "W": "\033[107m",
+    }
+    reset = "\033[0m"
+    tick = 0
+    x = -30
+
+    print(color("AMONG US // PIXEL CREWMATE // STRG+C beendet", "96"))
     try:
         while True:
-            frame = frames[tick % len(frames)]
-            top = max(0, height // 2 - len(frame) // 2)
-            screen = [[" " for _ in range(width)] for _ in range(height)]
-            for j, line in enumerate(frame):
-                for i, ch in enumerate(line):
-                    px = x + i
-                    py = top + j
-                    if 0 <= px < width and 0 <= py < height:
-                        screen[py][px] = ch
+            sprite = among_us_sprite(tick // 3)
+            sprite_h = len(sprite)
+            sprite_w = max(map(len, sprite))
+            y = max(0, (canvas_h - sprite_h) // 2)
+
+            screen = [[" " for _ in range(canvas_w)] for _ in range(canvas_h)]
+
+            for sy, line in enumerate(sprite):
+                for sx, pixel in enumerate(line):
+                    px, py = x + sx, y + sy
+                    if pixel != " " and 0 <= px < canvas_w and 0 <= py < canvas_h:
+                        screen[py][px] = pixel
+
             print("\033[H\033[2J", end="")
             print(color("SHADOW 3D // AMONG US", "96"))
-            print(color("\n".join("".join(row) for row in screen), "91"), flush=True)
+            for row in screen:
+                output = []
+                for pixel in row:
+                    if pixel in palette:
+                        output.append(palette[pixel] + "  " + reset)
+                    else:
+                        output.append("  ")
+                print("".join(output))
+
             x += 1
-            if x > width:
-                x = -max(map(len, frame))
+            if x > canvas_w:
+                x = -sprite_w
             tick += 1
-            time.sleep(0.11)
+            time.sleep(0.10)
+
     except KeyboardInterrupt:
         print(color("\nCrewmate-Animation beendet.", "90"))
-
 
 def nyan_cat():
     # Pop-Tart-Katze mit Regenbogenspur und animierten Beinen.
